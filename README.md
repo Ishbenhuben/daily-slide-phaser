@@ -1,10 +1,9 @@
-## Devvit Phaser Starter
+## Devvit Web App
 
-A starter to build web applications on Reddit's developer platform
+A starter for building web applications on Reddit's developer platform.
 
 - [Devvit](https://developers.reddit.com/): A way to build and deploy immersive games on Reddit
 - [Vite](https://vite.dev/): For compiling the webView
-- [Phaser](https://phaser.io/): 2D game engine
 - [Hono](https://hono.dev/): For backend logic
 - [TypeScript](https://www.typescriptlang.org/): For type safety
 
@@ -12,7 +11,7 @@ A starter to build web applications on Reddit's developer platform
 
 > Make sure you have Node 22 downloaded on your machine before running!
 
-1. Run `npm create devvit@latest --template=phaser`
+1. Run `npm create devvit@latest`
 2. Go through the installation wizard. You will need to create a Reddit account and connect it to Reddit developers
 3. Copy the command on the success page into your terminal
 
@@ -23,8 +22,4 @@ A starter to build web applications on Reddit's developer platform
 - `npm run deploy`: Uploads a new version of your app
 - `npm run launch`: Publishes your app for review
 - `npm run login`: Logs your CLI into Reddit
-- `npm run type-check`: Type checks, lints, and prettifies your app
-
-## Credits
-
-Thanks to the Phaser team for [providing a great template](https://github.com/phaserjs/template-vite-ts)!
+- `npm run test:types`: Type-checks your app
