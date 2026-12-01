@@ -1,5 +1,7 @@
 import 'pixi.js/unsafe-eval';
-import { Application, Text } from 'pixi.js';
+import { Application, Container,} from 'pixi.js';
+
+import { createMenuScreen } from './screens/menu_screen';
 
 const host = document.querySelector<HTMLElement>('#app');
 
@@ -9,6 +11,7 @@ if (!host) {
 
 const gameHost: HTMLElement = host;
 const app = new Application();
+let currentScreen: Container | undefined;
 
 async function initializeGame(): Promise<void> {
   try {
@@ -19,23 +22,8 @@ async function initializeGame(): Promise<void> {
       preference: ['webgl', 'canvas'],
     });
 
-    const title = new Text({
-      text: 'Pixi is running',
-      style: {
-        fill: 0x1c1c1c,
-        fontFamily: 'Arial, sans-serif',
-        fontSize: 24,
-      },
-    });
-    title.anchor.set(0.5);
-
-    const centerTitle = (): void => {
-      title.position.set(app.screen.width / 2, app.screen.height / 2);
-    };
-
-    app.stage.addChild(title);
-    app.renderer.on('resize', centerTitle);
-    centerTitle();
+    const menuScreen = createMenuScreen();
+    showScreen(menuScreen);
     gameHost.replaceChildren(app.canvas);
   } catch (error) {
     console.error('Failed to initialize Pixi:', error);
@@ -43,6 +31,16 @@ async function initializeGame(): Promise<void> {
       error instanceof Error ? error.message : 'Unknown initialization error';
     gameHost.textContent = `Unable to start the game: ${message}`;
   }
+}
+
+export function showScreen(next: Container): void {
+  if (currentScreen) {
+    app.stage.removeChild(currentScreen);
+    currentScreen.destroy({ children: true });
+  }
+
+  currentScreen = next;
+  app.stage.addChild(next);
 }
 
 void initializeGame();
