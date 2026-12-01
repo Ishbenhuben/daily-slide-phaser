@@ -3,6 +3,8 @@ import { Container, Graphics, Text } from 'pixi.js';
 export function createGameScreen(
   screenWidth: number,
   screenHeight: number,
+  columns: number,
+  rows: number,
   onBackToMenu: () => void
 ): Container {
   const screen = new Container();
@@ -26,7 +28,7 @@ export function createGameScreen(
   menu.on('pointertap', onBackToMenu);
 
   screen.addChild(menu);
-  screen.addChild(createBoard(7, 4, screenWidth, screenHeight));
+  screen.addChild(createBoard(columns, rows, screenWidth, screenHeight));
 
   return screen;
 }

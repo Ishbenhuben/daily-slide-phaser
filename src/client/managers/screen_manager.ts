@@ -13,15 +13,21 @@ export class ScreenManager {
 
   private showMenu(): void {
     this.showScreen(
-      createMenuScreen(this.app.screen.width, () => this.showGame())
+      createMenuScreen(
+        this.app.screen.width,
+        () => this.showGame(4, 4),
+        () => this.showGame(6, 6)
+      )
     );
   }
 
-  private showGame(): void {
+  private showGame(columns: number, rows: number): void {
     this.showScreen(
       createGameScreen(
         this.app.screen.width,
         this.app.screen.height,
+        columns,
+        rows,
         () => this.showMenu()
       )
     );

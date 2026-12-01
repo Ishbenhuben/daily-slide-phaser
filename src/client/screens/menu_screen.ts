@@ -1,8 +1,9 @@
-import { Container, Text } from 'pixi.js';
+import { Container, Graphics, Rectangle, Text } from 'pixi.js';
 
 export function createMenuScreen(
   screenWidth: number,
-  onPlay: () => void
+  onStandardMode: () => void,
+  onChallengeMode: () => void
 ): Container {
   const screen = new Container();
 
@@ -14,17 +15,43 @@ export function createMenuScreen(
   title.position.set(screenWidth / 2, 100);
   screen.addChild(title);
 
-  const play = new Text({
-    text: 'Play',
-    style: { fill: 0x3366cc, fontSize: 24 },
-  });
-  play.anchor.set(0.5);
-  play.position.set(200, 180);
-  play.eventMode = 'static';
-  play.cursor = 'pointer';
-  play.on('pointertap', onPlay);
-
-  screen.addChild(play);
+  screen.addChild(
+    createModeButton(screenWidth, 190, 'Standard Mode', 0x3366cc, onStandardMode)
+  );
+  screen.addChild(
+    createModeButton(screenWidth, 270, 'Challenge Mode', 0x7c3aed, onChallengeMode)
+  );
 
   return screen;
+}
+
+function createModeButton(
+  screenWidth: number,
+  y: number,
+  label: string,
+  color: number,
+  onClick: () => void
+): Container {
+  const width = Math.min(280, Math.max(1, screenWidth - 48));
+  const height = 56;
+  const button = new Container();
+  button.position.set((screenWidth - width) / 2, y);
+  button.eventMode = 'static';
+  button.cursor = 'pointer';
+  button.hitArea = new Rectangle(0, 0, width, height);
+  button.on('pointertap', onClick);
+
+  const background = new Graphics();
+  background.roundRect(0, 0, width, height, 12).fill(color);
+  button.addChild(background);
+
+  const text = new Text({
+    text: label,
+    style: { fill: 0xffffff, fontSize: 22 },
+  });
+  text.anchor.set(0.5);
+  text.position.set(width / 2, height / 2);
+  button.addChild(text);
+
+  return button;
 }
