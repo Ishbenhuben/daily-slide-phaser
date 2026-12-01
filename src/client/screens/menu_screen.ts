@@ -1,6 +1,9 @@
 import { Container, Text } from 'pixi.js';
 
-export function createMenuScreen(onPlay: () => void): Container {
+export function createMenuScreen(
+  screenWidth: number,
+  onPlay: () => void
+): Container {
   const screen = new Container();
 
   const title = new Text({
@@ -8,7 +11,7 @@ export function createMenuScreen(onPlay: () => void): Container {
     style: { fill: 0x1c1c1c, fontSize: 32 },
   });
   title.anchor.set(0.5);
-  title.position.set(200, 100);
+  title.position.set(screenWidth / 2, 100);
   screen.addChild(title);
 
   const play = new Text({

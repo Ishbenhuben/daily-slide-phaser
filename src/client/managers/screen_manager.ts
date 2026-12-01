@@ -12,11 +12,15 @@ export class ScreenManager {
   }
 
   private showMenu(): void {
-    this.showScreen(createMenuScreen(() => this.showGame()));
+    this.showScreen(
+      createMenuScreen(this.app.screen.width, () => this.showGame())
+    );
   }
 
   private showGame(): void {
-    this.showScreen(createGameScreen(() => this.showMenu()));
+    this.showScreen(
+      createGameScreen(this.app.screen.width, () => this.showMenu())
+    );
   }
 
   private showScreen(next: Container): void {
