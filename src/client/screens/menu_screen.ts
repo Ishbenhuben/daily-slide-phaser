@@ -1,8 +1,6 @@
 import { Container, Text } from 'pixi.js';
-import { showScreen } from '../game';
-import { createGameScreen } from './game_screen';
 
-export function createMenuScreen(): Container {
+export function createMenuScreen(onPlay: () => void): Container {
   const screen = new Container();
 
   const title = new Text({
@@ -21,9 +19,7 @@ export function createMenuScreen(): Container {
   play.position.set(200, 180);
   play.eventMode = 'static';
   play.cursor = 'pointer';
-  play.addEventListener('click', () => {
-    showScreen(createGameScreen());
-  });
+  play.on('pointertap', onPlay);
 
   screen.addChild(play);
 
