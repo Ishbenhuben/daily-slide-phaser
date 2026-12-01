@@ -1,4 +1,5 @@
 import { Container, Graphics, Text } from 'pixi.js';
+import { BoardData } from '../models/board_data';
 
 export function createGameScreen(
   screenWidth: number,
@@ -48,6 +49,9 @@ function createBoard(
 
   const board = new Container();
   const grid = new Container();
+  const boardData = new BoardData(columns, rows, [
+    0xef4444, 0x3b82f6, 0xfacc15, 0x22c55e,
+  ]);
   const tileGap = 8;
   const availableWidth = Math.max(1, screenWidth - 48);
   const availableHeight = Math.max(1, screenHeight - 280);
@@ -74,33 +78,40 @@ function createBoard(
   selectedLabel.position.set(screenWidth / 2, gridY + gridHeight + 32);
   board.addChild(selectedLabel);
 
-  const drawTile = (tile: Graphics, selected: boolean): void => {
+  const drawTile = (
+    tile: Graphics,
+    color: number,
+    selected: boolean
+  ): void => {
     tile
       .clear()
       .roundRect(0, 0, tileSize, tileSize, 8)
-      .fill(selected ? 0x75b798 : 0xe5e7eb)
+      .fill(selected ? 0x75b798 : color)
       .stroke({ color: selected ? 0x287a53 : 0x9ca3af, width: 2 });
   };
 
   let selectedTile: Graphics | undefined;
+  let selectedTileColor = 0;
 
   for (let row = 0; row < rows; row += 1) {
     for (let column = 0; column < columns; column += 1) {
       const tile = new Graphics();
+      const color = boardData.getColorAt(column, row);
       tile.position.set(
         column * (tileSize + tileGap),
         row * (tileSize + tileGap)
       );
       tile.eventMode = 'static';
       tile.cursor = 'pointer';
-      drawTile(tile, false);
+      drawTile(tile, color, false);
       tile.on('pointertap', () => {
         if (selectedTile) {
-          drawTile(selectedTile, false);
+          drawTile(selectedTile, selectedTileColor, false);
         }
 
-        drawTile(tile, true);
+        drawTile(tile, color, true);
         selectedTile = tile;
+        selectedTileColor = color;
         selectedLabel.text = `Selected: column ${column + 1}, row ${row + 1}`;
         console.log(`Clicked tile at column ${column + 1}, row ${row + 1}`);
       });
