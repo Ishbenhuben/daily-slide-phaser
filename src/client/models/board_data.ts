@@ -4,7 +4,12 @@ export class BoardData {
   readonly colors: readonly number[];
   private readonly mutableCoordinateColors: number[][];
 
-  constructor(width: number, height: number, colors: readonly number[]) {
+  constructor(
+    width: number,
+    height: number,
+    colors: readonly number[],
+    coordinateColors?: readonly (readonly number[])[]
+  ) {
     if (!Number.isInteger(width) || width < 1) {
       throw new RangeError('Board width must be a positive integer');
     }
@@ -18,9 +23,25 @@ export class BoardData {
     this.width = width;
     this.height = height;
     this.colors = [...colors];
-    this.mutableCoordinateColors = Array.from({ length: height }, () =>
-      Array.from({ length: width }, () => this.getRandomColor())
-    );
+    if (coordinateColors) {
+      if (coordinateColors.length !== height) {
+        throw new RangeError('Board color data height does not match the board');
+      }
+
+      this.mutableCoordinateColors = coordinateColors.map((row) => {
+        if (row.length !== width) {
+          throw new RangeError('Board color data width does not match the board');
+        }
+        if (row.some((color) => !this.colors.includes(color))) {
+          throw new RangeError('Board color data contains a color outside its palette');
+        }
+        return [...row];
+      });
+    } else {
+      this.mutableCoordinateColors = Array.from({ length: height }, () =>
+        Array.from({ length: width }, () => this.getRandomColor())
+      );
+    }
   }
 
   get coordinateColors(): readonly (readonly number[])[] {
@@ -96,6 +117,51 @@ export class BoardData {
         (color, columnIndex) =>
           color === other.coordinateColors[rowIndex]?.[columnIndex]
       )
+    );
+  }
+
+  shuffledCopy(): BoardData {
+    const originalColors = this.mutableCoordinateColors.flat();
+    const shuffledColors = [...originalColors];
+
+    for (let index = shuffledColors.length - 1; index > 0; index -= 1) {
+      const swapIndex = Math.floor(Math.random() * (index + 1));
+      const currentColor = shuffledColors[index];
+      const swapColor = shuffledColors[swapIndex];
+      if (currentColor === undefined || swapColor === undefined) {
+        throw new Error('Board color data is incomplete');
+      }
+
+      shuffledColors[index] = swapColor;
+      shuffledColors[swapIndex] = currentColor;
+    }
+
+    if (shuffledColors.every((color, index) => color === originalColors[index])) {
+      const differentIndex = shuffledColors.findIndex(
+        (color) => color !== shuffledColors[0]
+      );
+      if (differentIndex > 0) {
+        const firstColor = shuffledColors[0];
+        const differentColor = shuffledColors[differentIndex];
+        if (firstColor === undefined || differentColor === undefined) {
+          throw new Error('Board color data is incomplete');
+        }
+
+        shuffledColors[0] = differentColor;
+        shuffledColors[differentIndex] = firstColor;
+      }
+    }
+
+    const shuffledCoordinateColors = Array.from(
+      { length: this.height },
+      (_, row) => shuffledColors.slice(row * this.width, (row + 1) * this.width)
+    );
+
+    return new BoardData(
+      this.width,
+      this.height,
+      this.colors,
+      shuffledCoordinateColors
     );
   }
 

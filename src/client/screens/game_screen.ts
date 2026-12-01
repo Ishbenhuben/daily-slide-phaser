@@ -6,12 +6,17 @@ import {
   type FederatedPointerEvent,
 } from 'pixi.js';
 import { BoardData } from '../models/board_data';
+import type { Level } from '../managers/game_manager';
+
+type GoalBoardsRow = {
+  container: Container;
+  markSatisfiedGoal: (goalIndex: number) => void;
+};
 
 export function createGameScreen(
   screenWidth: number,
   screenHeight: number,
-  columns: number,
-  rows: number,
+  level: Level,
   onBackToMenu: () => void
 ): Container {
   const screen = new Container();
@@ -24,6 +29,15 @@ export function createGameScreen(
   title.position.set(screenWidth / 2, 100);
   screen.addChild(title);
 
+  let swipeCount = 0;
+  const swipeCountLabel = new Text({
+    text: 'Swipes: 0',
+    style: { fill: 0x1c1c1c, fontSize: 18 },
+  });
+  swipeCountLabel.anchor.set(1, 0);
+  swipeCountLabel.position.set(screenWidth - 16, 16);
+  screen.addChild(swipeCountLabel);
+
   const menu = new Text({
     text: 'Menu',
     style: { fill: 0x3366cc, fontSize: 24 },
@@ -35,32 +49,61 @@ export function createGameScreen(
   menu.on('pointertap', onBackToMenu);
 
   screen.addChild(menu);
-  screen.addChild(createBoard(columns, rows, screenWidth, screenHeight));
+  const goalRowHeight = getGoalRowHeight(screenHeight);
+  const goalBoardsRow = createGoalBoardsRow(
+    level.goalBoards,
+    screenWidth,
+    screenHeight,
+    goalRowHeight
+  );
+  const satisfiedGoalIndices = new Set<number>();
+  const checkGoalProgress = (goalIndex: number | undefined): boolean => {
+    if (goalIndex !== undefined) {
+      satisfiedGoalIndices.add(goalIndex);
+      goalBoardsRow.markSatisfiedGoal(goalIndex);
+    }
+
+    return satisfiedGoalIndices.size === level.goalBoards.length;
+  };
+  screen.addChild(
+    createBoard(
+      level.initialBoardData,
+      level.goalBoards,
+      screenWidth,
+      screenHeight,
+      goalRowHeight,
+      checkGoalProgress,
+      () => {
+        swipeCount += 1;
+        swipeCountLabel.text = `Swipes: ${swipeCount}`;
+      }
+    )
+  );
+  screen.addChild(goalBoardsRow.container);
 
   return screen;
 }
 
 function createBoard(
-  columns: number,
-  rows: number,
+  boardData: BoardData,
+  goalBoards: readonly BoardData[],
   screenWidth: number,
-  screenHeight: number
+  screenHeight: number,
+  goalRowHeight: number,
+  checkGoalProgress: (goalIndex: number | undefined) => boolean,
+  onSwipe: () => void
 ): Container {
-  if (!Number.isInteger(columns) || columns < 1) {
-    throw new RangeError('Board columns must be a positive integer');
-  }
-  if (!Number.isInteger(rows) || rows < 1) {
-    throw new RangeError('Board rows must be a positive integer');
-  }
-
+  const columns = boardData.width;
+  const rows = boardData.height;
   const board = new Container();
   const grid = new Container();
-  const boardData = new BoardData(columns, rows, [
-    0xef4444, 0x3b82f6, 0xfacc15, 0x22c55e,
-  ]);
   const tileGap = 8;
   const availableWidth = Math.max(1, screenWidth - 48);
-  const availableHeight = Math.max(1, screenHeight - 280);
+  const playAreaTop = 140;
+  const playAreaBottom = screenHeight - goalRowHeight - 16;
+  const playAreaHeight = Math.max(1, playAreaBottom - playAreaTop);
+  const statusSpace = 44;
+  const availableHeight = Math.max(1, playAreaHeight - statusSpace);
   const tileSize = Math.max(
     1,
     Math.min(
@@ -75,7 +118,9 @@ function createBoard(
   grid.eventMode = 'static';
   grid.hitArea = new Rectangle(0, 0, gridWidth, gridHeight);
   const gridX = (screenWidth - gridWidth) / 2;
-  const gridY = (screenHeight - gridHeight) / 2;
+  const gridY =
+    playAreaTop +
+    Math.max(0, (playAreaHeight - gridHeight - statusSpace) / 2);
   grid.position.set(gridX, gridY);
   board.addChild(grid);
   const gridMask = new Graphics()
@@ -90,22 +135,21 @@ function createBoard(
     style: { fill: 0x1c1c1c, fontSize: 20 },
   });
   selectedLabel.anchor.set(0.5);
-  selectedLabel.position.set(screenWidth / 2, gridY + gridHeight + 32);
+  selectedLabel.position.set(screenWidth / 2, gridY + gridHeight + 24);
   board.addChild(selectedLabel);
 
   const drawTile = (
     tile: Graphics,
-    color: number,
-    selected: boolean
+    color: number
   ): void => {
     tile
       .clear()
       .roundRect(0, 0, tileSize, tileSize, 8)
-      .fill(selected ? 0x75b798 : color)
-      .stroke({ color: selected ? 0x287a53 : 0x9ca3af, width: 2 });
+      .fill(color)
+      .stroke({ color: 0x9ca3af, width: 2 });
   };
 
-  let selectedTile: Graphics | undefined;
+  let allGoalsSatisfied = false;
   let dragStart:
     | {
         column: number;
@@ -117,6 +161,9 @@ function createBoard(
     | undefined;
   const tiles: Graphics[] = [];
   let wrapTiles: { tile: Graphics; column: number; row: number }[] = [];
+  let lastSwipedLine:
+    | { axis: 'row' | 'column'; index: number }
+    | undefined;
 
   const redrawBoard = (): void => {
     for (let row = 0; row < rows; row += 1) {
@@ -126,18 +173,14 @@ function createBoard(
           throw new Error('Board tile is missing');
         }
 
-        drawTile(
-          tile,
-          boardData.getColorAt(column, row),
-          tile === selectedTile
-        );
+        drawTile(tile, boardData.getColorAt(column, row));
       }
     }
   };
 
   const updateDrag = (event: FederatedPointerEvent): void => {
     const drag = dragStart;
-    if (!drag) {
+    if (!drag || allGoalsSatisfied) {
       return;
     }
 
@@ -152,7 +195,6 @@ function createBoard(
 
       drag.axis =
         Math.abs(deltaX) >= Math.abs(deltaY) ? 'row' : 'column';
-      selectedTile = undefined;
       redrawBoard();
 
       const start = 0;
@@ -162,7 +204,7 @@ function createBoard(
         const column = fixedColumn ?? index;
         const row = drag.axis === 'row' ? drag.row : index;
         const tile = new Graphics();
-        drawTile(tile, boardData.getColorAt(column, row), false);
+        drawTile(tile, boardData.getColorAt(column, row));
         wrapTiles.push({ tile, column, row });
         grid.addChild(tile);
       }
@@ -205,10 +247,12 @@ function createBoard(
       );
     }
 
-    selectedLabel.text =
-      drag.axis === 'row'
-        ? `Moving row ${drag.row + 1}`
-        : `Moving column ${drag.column + 1}`;
+    if (!allGoalsSatisfied) {
+      selectedLabel.text =
+        drag.axis === 'row'
+          ? `Moving row ${drag.row + 1}`
+          : `Moving column ${drag.column + 1}`;
+    }
   };
 
   const finishDrag = (event: FederatedPointerEvent): void => {
@@ -228,6 +272,16 @@ function createBoard(
         Math.round(Math.abs(distance) / (tileSize + tileGap));
 
       if (shift !== 0) {
+        const lineIndex = drag.axis === 'row' ? drag.row : drag.column;
+        if (
+          !lastSwipedLine ||
+          lastSwipedLine.axis !== drag.axis ||
+          lastSwipedLine.index !== lineIndex
+        ) {
+          onSwipe();
+          lastSwipedLine = { axis: drag.axis, index: lineIndex };
+        }
+
         if (drag.axis === 'row') {
           boardData.shiftRow(drag.row, shift);
           selectedLabel.text = `Shifted row ${drag.row + 1} ${shift > 0 ? 'right' : 'left'}`;
@@ -258,6 +312,19 @@ function createBoard(
       if (shift !== 0) {
         redrawBoard();
       }
+
+      const matchedGoalIndex = goalBoards.findIndex((goal) =>
+        boardData.hasSameCoordinateColors(goal)
+      );
+      allGoalsSatisfied = checkGoalProgress(
+        matchedGoalIndex === -1 ? undefined : matchedGoalIndex
+      );
+      if (allGoalsSatisfied) {
+        selectedLabel.text = 'All goals have been satisfied!';
+        grid.eventMode = 'none';
+      } else if (matchedGoalIndex !== -1) {
+        selectedLabel.text = `Goal ${matchedGoalIndex + 1} satisfied!`;
+      }
       return;
     }
 
@@ -269,8 +336,9 @@ function createBoard(
     if (!tile) {
       throw new Error('Board tile is missing');
     }
-    selectedTile = tile;
-    selectedLabel.text = `Selected: column ${drag.column + 1}, row ${drag.row + 1}`;
+    if (!allGoalsSatisfied) {
+      selectedLabel.text = `Selected: column ${drag.column + 1}, row ${drag.row + 1}`;
+    }
     console.log(
       `Clicked tile at column ${drag.column + 1}, row ${drag.row + 1}`
     );
@@ -289,7 +357,7 @@ function createBoard(
       );
       tile.eventMode = 'static';
       tile.cursor = 'pointer';
-      drawTile(tile, color, false);
+      drawTile(tile, color);
       tile.on('pointerdown', (event) => {
         dragStart = {
           column,
@@ -307,4 +375,84 @@ function createBoard(
   }
 
   return board;
+}
+
+function getGoalRowHeight(screenHeight: number): number {
+  return Math.min(150, Math.max(100, screenHeight * 0.24));
+}
+
+function createGoalBoardsRow(
+  goalBoards: readonly BoardData[],
+  screenWidth: number,
+  screenHeight: number,
+  rowHeight: number
+): GoalBoardsRow {
+  const goalRow = new Container();
+  const labels: Text[] = [];
+  const rowTop = screenHeight - rowHeight;
+  const slotWidth = screenWidth / goalBoards.length;
+  const tileGap = 2;
+  const labelHeight = 28;
+  const availableHeight = Math.max(1, rowHeight - labelHeight);
+
+  goalBoards.forEach((goalBoard, index) => {
+    const tileSize = Math.max(
+      1,
+      Math.min(
+        16,
+        (slotWidth - 24 - tileGap * (goalBoard.width - 1)) / goalBoard.width,
+        (availableHeight - tileGap * (goalBoard.height - 1)) /
+          goalBoard.height
+      )
+    );
+    const gridWidth =
+      tileSize * goalBoard.width + tileGap * (goalBoard.width - 1);
+    const gridHeight =
+      tileSize * goalBoard.height + tileGap * (goalBoard.height - 1);
+    const grid = new Container();
+    grid.position.set(
+      index * slotWidth + (slotWidth - gridWidth) / 2,
+      rowTop + labelHeight + (availableHeight - gridHeight) / 2
+    );
+
+    for (let row = 0; row < goalBoard.height; row += 1) {
+      for (let column = 0; column < goalBoard.width; column += 1) {
+        const tile = new Graphics();
+        tile
+          .roundRect(0, 0, tileSize, tileSize, 2)
+          .fill(goalBoard.getColorAt(column, row));
+        tile.position.set(
+          column * (tileSize + tileGap),
+          row * (tileSize + tileGap)
+        );
+        grid.addChild(tile);
+      }
+    }
+
+    const label = new Text({
+      text: `Goal ${index + 1}`,
+      style: { fill: 0x1c1c1c, fontSize: 14 },
+    });
+    label.anchor.set(0.5);
+    label.position.set(
+      index * slotWidth + slotWidth / 2,
+      rowTop + labelHeight / 2
+    );
+
+    labels.push(label);
+    goalRow.addChild(grid);
+    goalRow.addChild(label);
+  });
+
+  return {
+    container: goalRow,
+    markSatisfiedGoal: (goalIndex) => {
+      const label = labels[goalIndex];
+      if (!label) {
+        throw new RangeError('Goal label index is out of bounds');
+      }
+
+      label.style.fill = 0x16a34a;
+    },
+  };
 }
