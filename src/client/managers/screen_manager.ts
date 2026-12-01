@@ -19,7 +19,11 @@ export class ScreenManager {
 
   private showGame(): void {
     this.showScreen(
-      createGameScreen(this.app.screen.width, () => this.showMenu())
+      createGameScreen(
+        this.app.screen.width,
+        this.app.screen.height,
+        () => this.showMenu()
+      )
     );
   }
 

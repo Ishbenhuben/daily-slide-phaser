@@ -2,6 +2,7 @@ import { Container, Graphics, Text } from 'pixi.js';
 
 export function createGameScreen(
   screenWidth: number,
+  screenHeight: number,
   onBackToMenu: () => void
 ): Container {
   const screen = new Container();
@@ -25,22 +26,41 @@ export function createGameScreen(
   menu.on('pointertap', onBackToMenu);
 
   screen.addChild(menu);
-  screen.addChild(createBoard(screenWidth));
+  screen.addChild(createBoard(7, 4, screenWidth, screenHeight));
 
   return screen;
 }
 
-function createBoard(screenWidth: number): Container {
+function createBoard(
+  columns: number,
+  rows: number,
+  screenWidth: number,
+  screenHeight: number
+): Container {
+  if (!Number.isInteger(columns) || columns < 1) {
+    throw new RangeError('Board columns must be a positive integer');
+  }
+  if (!Number.isInteger(rows) || rows < 1) {
+    throw new RangeError('Board rows must be a positive integer');
+  }
+
   const board = new Container();
   const grid = new Container();
   const tileGap = 8;
+  const availableWidth = Math.max(1, screenWidth - 48);
+  const availableHeight = Math.max(1, screenHeight - 280);
   const tileSize = Math.max(
     1,
-    Math.min(64, (screenWidth - 48 - tileGap * 3) / 4)
+    Math.min(
+      64,
+      (availableWidth - tileGap * (columns - 1)) / columns,
+      (availableHeight - tileGap * (rows - 1)) / rows
+    )
   );
-  const gridSize = tileSize * 4 + tileGap * 3;
-  const gridX = (screenWidth - gridSize) / 2;
-  const gridY = 180;
+  const gridWidth = tileSize * columns + tileGap * (columns - 1);
+  const gridHeight = tileSize * rows + tileGap * (rows - 1);
+  const gridX = (screenWidth - gridWidth) / 2;
+  const gridY = (screenHeight - gridHeight) / 2;
   grid.position.set(gridX, gridY);
   board.addChild(grid);
 
@@ -49,7 +69,7 @@ function createBoard(screenWidth: number): Container {
     style: { fill: 0x1c1c1c, fontSize: 20 },
   });
   selectedLabel.anchor.set(0.5);
-  selectedLabel.position.set(screenWidth / 2, gridY + gridSize + 32);
+  selectedLabel.position.set(screenWidth / 2, gridY + gridHeight + 32);
   board.addChild(selectedLabel);
 
   const drawTile = (tile: Graphics, selected: boolean): void => {
@@ -62,8 +82,8 @@ function createBoard(screenWidth: number): Container {
 
   let selectedTile: Graphics | undefined;
 
-  for (let row = 0; row < 4; row += 1) {
-    for (let column = 0; column < 4; column += 1) {
+  for (let row = 0; row < rows; row += 1) {
+    for (let column = 0; column < columns; column += 1) {
       const tile = new Graphics();
       tile.position.set(
         column * (tileSize + tileGap),
@@ -79,8 +99,8 @@ function createBoard(screenWidth: number): Container {
 
         drawTile(tile, true);
         selectedTile = tile;
-        selectedLabel.text = `Selected: row ${row + 1}, column ${column + 1}`;
-        console.log(`Clicked tile at row ${row + 1}, column ${column + 1}`);
+        selectedLabel.text = `Selected: column ${column + 1}, row ${row + 1}`;
+        console.log(`Clicked tile at column ${column + 1}, row ${row + 1}`);
       });
       grid.addChild(tile);
     }
