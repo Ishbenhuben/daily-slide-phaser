@@ -68,7 +68,7 @@ export function createGameScreen(
   };
   screen.addChild(
     createBoard(
-      level.initialBoardData,
+      level.initialBoardData.copy(),
       level.goalBoards,
       screenWidth,
       screenHeight,

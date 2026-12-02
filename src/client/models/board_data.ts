@@ -120,6 +120,15 @@ export class BoardData {
     );
   }
 
+  copy(): BoardData {
+    return new BoardData(
+      this.width,
+      this.height,
+      this.colors,
+      this.mutableCoordinateColors
+    );
+  }
+
   shuffledCopy(): BoardData {
     const shiftedCopy = new BoardData(
       this.width,
