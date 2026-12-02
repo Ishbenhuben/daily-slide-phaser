@@ -1,14 +1,18 @@
+type RandomSource = () => number;
+
 export class BoardData {
   readonly width: number;
   readonly height: number;
   readonly colors: readonly number[];
   private readonly mutableCoordinateColors: number[][];
+  private readonly random: RandomSource;
 
   constructor(
     width: number,
     height: number,
     colors: readonly number[],
-    coordinateColors?: readonly (readonly number[])[]
+    coordinateColors?: readonly (readonly number[])[],
+    random: RandomSource = Math.random
   ) {
     if (!Number.isInteger(width) || width < 1) {
       throw new RangeError('Board width must be a positive integer');
@@ -23,6 +27,7 @@ export class BoardData {
     this.width = width;
     this.height = height;
     this.colors = [...colors];
+    this.random = random;
     if (coordinateColors) {
       if (coordinateColors.length !== height) {
         throw new RangeError('Board color data height does not match the board');
@@ -38,8 +43,38 @@ export class BoardData {
         return [...row];
       });
     } else {
-      this.mutableCoordinateColors = Array.from({ length: height }, () =>
-        Array.from({ length: width }, () => this.getRandomColor())
+      const palette = [...new Set(this.colors)];
+      const tileCount = width * height;
+      if (tileCount < palette.length * 4) {
+        throw new RangeError(
+          'Board must have at least four tiles per palette color'
+        );
+      }
+
+      const generatedColors: number[] = [];
+      for (const color of palette) {
+        for (let count = 0; count < 4; count += 1) {
+          generatedColors.push(color);
+        }
+      }
+      while (generatedColors.length < tileCount) {
+        generatedColors.push(this.getRandomColor());
+      }
+
+      for (let index = generatedColors.length - 1; index > 0; index -= 1) {
+        const swapIndex = Math.floor(this.random() * (index + 1));
+        const currentColor = generatedColors[index];
+        const swapColor = generatedColors[swapIndex];
+        if (currentColor === undefined || swapColor === undefined) {
+          throw new Error('Generated board color data is incomplete');
+        }
+
+        generatedColors[index] = swapColor;
+        generatedColors[swapIndex] = currentColor;
+      }
+
+      this.mutableCoordinateColors = Array.from({ length: height }, (_, row) =>
+        generatedColors.slice(row * width, (row + 1) * width)
       );
     }
   }
@@ -125,7 +160,8 @@ export class BoardData {
       this.width,
       this.height,
       this.colors,
-      this.mutableCoordinateColors
+      this.mutableCoordinateColors,
+      this.random
     );
   }
 
@@ -134,23 +170,24 @@ export class BoardData {
       this.width,
       this.height,
       this.colors,
-      this.mutableCoordinateColors
+      this.mutableCoordinateColors,
+      this.random
     );
 
     for (let move = 0; move < this.width * this.height; move += 1) {
       const shiftRow =
         this.width > 1 &&
-        (this.height === 1 || Math.random() < 0.5);
+        (this.height === 1 || this.random() < 0.5);
 
       if (shiftRow) {
         shiftedCopy.shiftRow(
-          Math.floor(Math.random() * this.height),
-          1 + Math.floor(Math.random() * (this.width - 1))
+          Math.floor(this.random() * this.height),
+          1 + Math.floor(this.random() * (this.width - 1))
         );
       } else if (this.height > 1) {
         shiftedCopy.shiftColumn(
-          Math.floor(Math.random() * this.width),
-          1 + Math.floor(Math.random() * (this.height - 1))
+          Math.floor(this.random() * this.width),
+          1 + Math.floor(this.random() * (this.height - 1))
         );
       }
     }
@@ -191,7 +228,7 @@ export class BoardData {
   }
 
   private getRandomColor(): number {
-    const color = this.colors[Math.floor(Math.random() * this.colors.length)];
+    const color = this.colors[Math.floor(this.random() * this.colors.length)];
     if (color === undefined) {
       throw new Error('Cannot choose a color from an empty palette');
     }
