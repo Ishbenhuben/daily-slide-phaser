@@ -16,3 +16,27 @@ export type DecrementResponse = {
   postId: string;
   count: number;
 };
+
+export type LeaderboardMode = "standard" | "challenge";
+
+export type LeaderboardEntry = {
+  rank: number;
+  username: string;
+  moves: number;
+};
+
+export type LeaderboardResponse = {
+  day: string;
+  mode: LeaderboardMode;
+  entries: LeaderboardEntry[];
+};
+
+export type SubmitLeaderboardScoreRequest = {
+  mode: LeaderboardMode;
+  moves: number;
+};
+
+export type SubmitLeaderboardScoreResponse = LeaderboardResponse & {
+  bestScore: number;
+  isPersonalBest: boolean;
+};

@@ -1,5 +1,7 @@
 import { Application, Container } from 'pixi.js';
 import { DailyLevelManager } from './daily_level_manager';
+import { LeaderboardManager } from './leaderboard_manager';
+import type { LeaderboardMode } from '../../shared/api';
 import type { Level } from './game_manager';
 import { createGameScreen } from '../screens/game_screen';
 import { createMenuScreen } from '../screens/menu_screen';
@@ -7,6 +9,7 @@ import { createMenuScreen } from '../screens/menu_screen';
 export class ScreenManager {
   private currentScreen: Container | undefined;
   private readonly dailyLevelManager = new DailyLevelManager();
+  private readonly leaderboardManager = new LeaderboardManager();
 
   constructor(private readonly app: Application) {}
 
@@ -18,19 +21,26 @@ export class ScreenManager {
     this.showScreen(
       createMenuScreen(
         this.app.screen.width,
-        () => this.showGame(this.dailyLevelManager.getStandardLevel()),
-        () => this.showGame(this.dailyLevelManager.getChallengeLevel())
+        () =>
+          this.showGame(this.dailyLevelManager.getStandardLevel(), 'standard'),
+        () =>
+          this.showGame(
+            this.dailyLevelManager.getChallengeLevel(),
+            'challenge'
+          )
       )
     );
   }
 
-  private showGame(level: Level): void {
+  private showGame(level: Level, mode: LeaderboardMode): void {
     this.showScreen(
       createGameScreen(
         this.app.screen.width,
         this.app.screen.height,
         level,
-        () => this.showMenu()
+        mode,
+        () => this.showMenu(),
+        (moves) => this.leaderboardManager.submitScore(mode, moves)
       )
     );
   }

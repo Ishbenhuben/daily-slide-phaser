@@ -8,6 +8,10 @@ import {
 } from 'pixi.js';
 import { BoardData } from '../models/board_data';
 import type { Level } from '../managers/game_manager';
+import type {
+  LeaderboardMode,
+  SubmitLeaderboardScoreResponse,
+} from '../../shared/api';
 
 type GoalBoardsRow = {
   container: Container;
@@ -18,7 +22,9 @@ export function createGameScreen(
   screenWidth: number,
   screenHeight: number,
   level: Level,
-  onBackToMenu: () => void
+  mode: LeaderboardMode,
+  onBackToMenu: () => void,
+  onGameComplete: (moves: number) => Promise<SubmitLeaderboardScoreResponse>
 ): Container {
   const screen = new Container();
 
@@ -57,14 +63,50 @@ export function createGameScreen(
     screenHeight,
     goalRowHeight
   );
+  const leaderboardPanel = createLeaderboardPanel(
+    screenWidth,
+    screenHeight,
+    mode
+  );
   const satisfiedGoalIndices = new Set<number>();
+  let leaderboardSubmitted = false;
   const checkGoalProgress = (goalIndex: number | undefined): boolean => {
     if (goalIndex !== undefined) {
       satisfiedGoalIndices.add(goalIndex);
       goalBoardsRow.markSatisfiedGoal(goalIndex);
     }
 
-    return satisfiedGoalIndices.size === level.goalBoards.length;
+    const isComplete = satisfiedGoalIndices.size === level.goalBoards.length;
+    if (isComplete && !leaderboardSubmitted) {
+      leaderboardSubmitted = true;
+      leaderboardPanel.container.visible = true;
+      void onGameComplete(swipeCount)
+        .then((response) => {
+          if (leaderboardPanel.container.destroyed) {
+            return;
+          }
+
+          leaderboardPanel.entries.text = [
+            response.isPersonalBest
+              ? `New personal best: ${response.bestScore} moves`
+              : `Best score: ${response.bestScore} moves`,
+            '',
+            ...response.entries.map(
+              ({ rank, username, moves }) =>
+                `${rank}. ${username} - ${moves} moves`
+            ),
+          ].join('\n');
+        })
+        .catch((error: unknown) => {
+          console.error('Failed to submit leaderboard score:', error);
+          if (!leaderboardPanel.container.destroyed) {
+            leaderboardPanel.entries.text =
+              'Unable to save or load the leaderboard. Please try again later.';
+          }
+        });
+    }
+
+    return isComplete;
   };
   screen.addChild(
     createBoard(
@@ -81,8 +123,56 @@ export function createGameScreen(
     )
   );
   screen.addChild(goalBoardsRow.container);
+  screen.addChild(leaderboardPanel.container);
 
   return screen;
+}
+
+function createLeaderboardPanel(
+  screenWidth: number,
+  screenHeight: number,
+  mode: LeaderboardMode
+): {
+  container: Container;
+  entries: Text;
+} {
+  const container = new Container();
+  const width = Math.min(320, Math.max(1, screenWidth - 24));
+  const height = Math.min(340, Math.max(1, screenHeight - 80));
+  container.position.set((screenWidth - width) / 2, (screenHeight - height) / 2);
+  container.visible = false;
+
+  const background = new Graphics()
+    .roundRect(0, 0, width, height, 12)
+    .fill(0xffffff)
+    .stroke({ color: 0x9ca3af, width: 2 });
+  background.alpha = 0.96;
+  container.addChild(background);
+
+  const title = new Text({
+    text: `${mode === 'standard' ? 'Standard' : 'Challenge'} Leaderboard`,
+    style: { fill: 0x1c1c1c, fontSize: 18 },
+  });
+  title.anchor.set(0.5, 0);
+  title.position.set(width / 2, 16);
+  container.addChild(title);
+
+  const entries = new Text({
+    text: 'Submitting score...',
+    style: {
+      fill: 0x1c1c1c,
+      fontSize: 14,
+      align: 'center',
+      lineHeight: 20,
+      wordWrap: true,
+      wordWrapWidth: width - 24,
+    },
+  });
+  entries.anchor.set(0.5, 0);
+  entries.position.set(width / 2, 52);
+  container.addChild(entries);
+
+  return { container, entries };
 }
 
 function createBoard(
@@ -162,9 +252,6 @@ function createBoard(
     | undefined;
   const tiles: Graphics[] = [];
   let wrapTiles: { tile: Graphics; column: number; row: number }[] = [];
-  let lastSwipedLine:
-    | { axis: 'row' | 'column'; index: number }
-    | undefined;
 
   const redrawBoard = (): void => {
     for (let row = 0; row < rows; row += 1) {
@@ -280,15 +367,7 @@ function createBoard(
         Math.round((offset - shift * cellStride) / period) * period;
 
       if (shift !== 0) {
-        const lineIndex = drag.axis === 'row' ? drag.row : drag.column;
-        if (
-          !lastSwipedLine ||
-          lastSwipedLine.axis !== drag.axis ||
-          lastSwipedLine.index !== lineIndex
-        ) {
-          onSwipe();
-          lastSwipedLine = { axis: drag.axis, index: lineIndex };
-        }
+        onSwipe();
 
         if (drag.axis === 'row') {
           boardData.shiftRow(drag.row, shift);
