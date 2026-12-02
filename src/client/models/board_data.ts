@@ -121,48 +121,50 @@ export class BoardData {
   }
 
   shuffledCopy(): BoardData {
-    const originalColors = this.mutableCoordinateColors.flat();
-    const shuffledColors = [...originalColors];
-
-    for (let index = shuffledColors.length - 1; index > 0; index -= 1) {
-      const swapIndex = Math.floor(Math.random() * (index + 1));
-      const currentColor = shuffledColors[index];
-      const swapColor = shuffledColors[swapIndex];
-      if (currentColor === undefined || swapColor === undefined) {
-        throw new Error('Board color data is incomplete');
-      }
-
-      shuffledColors[index] = swapColor;
-      shuffledColors[swapIndex] = currentColor;
-    }
-
-    if (shuffledColors.every((color, index) => color === originalColors[index])) {
-      const differentIndex = shuffledColors.findIndex(
-        (color) => color !== shuffledColors[0]
-      );
-      if (differentIndex > 0) {
-        const firstColor = shuffledColors[0];
-        const differentColor = shuffledColors[differentIndex];
-        if (firstColor === undefined || differentColor === undefined) {
-          throw new Error('Board color data is incomplete');
-        }
-
-        shuffledColors[0] = differentColor;
-        shuffledColors[differentIndex] = firstColor;
-      }
-    }
-
-    const shuffledCoordinateColors = Array.from(
-      { length: this.height },
-      (_, row) => shuffledColors.slice(row * this.width, (row + 1) * this.width)
-    );
-
-    return new BoardData(
+    const shiftedCopy = new BoardData(
       this.width,
       this.height,
       this.colors,
-      shuffledCoordinateColors
+      this.mutableCoordinateColors
     );
+
+    for (let move = 0; move < this.width * this.height; move += 1) {
+      const shiftRow =
+        this.width > 1 &&
+        (this.height === 1 || Math.random() < 0.5);
+
+      if (shiftRow) {
+        shiftedCopy.shiftRow(
+          Math.floor(Math.random() * this.height),
+          1 + Math.floor(Math.random() * (this.width - 1))
+        );
+      } else if (this.height > 1) {
+        shiftedCopy.shiftColumn(
+          Math.floor(Math.random() * this.width),
+          1 + Math.floor(Math.random() * (this.height - 1))
+        );
+      }
+    }
+
+    if (shiftedCopy.hasSameCoordinateColors(this)) {
+      for (let row = 0; row < this.height; row += 1) {
+        shiftedCopy.shiftRow(row, 1);
+        if (!shiftedCopy.hasSameCoordinateColors(this)) {
+          return shiftedCopy;
+        }
+        shiftedCopy.shiftRow(row, -1);
+      }
+
+      for (let column = 0; column < this.width; column += 1) {
+        shiftedCopy.shiftColumn(column, 1);
+        if (!shiftedCopy.hasSameCoordinateColors(this)) {
+          return shiftedCopy;
+        }
+        shiftedCopy.shiftColumn(column, -1);
+      }
+    }
+
+    return shiftedCopy;
   }
 
   private validateIndex(index: number, length: number, name: string): void {
