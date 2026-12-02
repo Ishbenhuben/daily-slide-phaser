@@ -2,6 +2,7 @@ import {
   Container,
   Graphics,
   Rectangle,
+  Ticker,
   Text,
   type FederatedPointerEvent,
 } from 'pixi.js';
@@ -271,6 +272,13 @@ function createBoard(
         Math.sign(distance) *
         Math.round(Math.abs(distance) / (tileSize + tileGap));
 
+      const lineLength = drag.axis === 'row' ? columns : rows;
+      const period = lineLength * cellStride;
+      const offset = distance % period;
+      const targetOffset =
+        shift * cellStride +
+        Math.round((offset - shift * cellStride) / period) * period;
+
       if (shift !== 0) {
         const lineIndex = drag.axis === 'row' ? drag.row : drag.column;
         if (
@@ -293,38 +301,98 @@ function createBoard(
         selectedLabel.text = 'Select a tile';
       }
 
-      for (const { tile } of wrapTiles) {
-        grid.removeChild(tile);
-        tile.destroy();
-      }
-      wrapTiles = [];
-
+      const lineTiles: { tile: Graphics; column: number; row: number }[] = [];
       for (let row = 0; row < rows; row += 1) {
         for (let column = 0; column < columns; column += 1) {
+          const isMovingTile =
+            drag.axis === 'row' ? row === drag.row : column === drag.column;
+          if (!isMovingTile) {
+            continue;
+          }
+
           const tile = tiles[row * columns + column];
           if (!tile) {
             throw new Error('Board tile is missing');
           }
-          tile.position.set(column * cellStride, row * cellStride);
+
+          lineTiles.push({ tile, column, row });
         }
       }
 
-      if (shift !== 0) {
-        redrawBoard();
-      }
+      const startPositions = [
+        ...lineTiles.map(({ tile }) => ({ tile, x: tile.x, y: tile.y })),
+        ...wrapTiles.map(({ tile }) => ({ tile, x: tile.x, y: tile.y })),
+      ];
+      const normalizedShift = ((shift % lineLength) + lineLength) % lineLength;
+      grid.eventMode = 'none';
 
-      const matchedGoalIndex = goalBoards.findIndex((goal) =>
-        boardData.hasSameCoordinateColors(goal)
-      );
-      allGoalsSatisfied = checkGoalProgress(
-        matchedGoalIndex === -1 ? undefined : matchedGoalIndex
-      );
-      if (allGoalsSatisfied) {
-        selectedLabel.text = 'All goals have been satisfied!';
-        grid.eventMode = 'none';
-      } else if (matchedGoalIndex !== -1) {
-        selectedLabel.text = `Goal ${matchedGoalIndex + 1} satisfied!`;
-      }
+      const ticker = Ticker.shared;
+      let elapsed = 0;
+      const animateTiles = (currentTicker: Ticker): void => {
+        if (grid.destroyed) {
+          ticker.remove(animateTiles);
+          return;
+        }
+
+        elapsed += currentTicker.elapsedMS;
+        const progress = Math.min(1, elapsed / 180);
+        const easedProgress = 1 - (1 - progress) ** 3;
+        const correction = targetOffset - offset;
+
+        for (const { tile, x, y } of startPositions) {
+          tile.position.set(
+            x + (drag.axis === 'row' ? correction * easedProgress : 0),
+            y + (drag.axis === 'column' ? correction * easedProgress : 0)
+          );
+        }
+
+        if (progress < 1) {
+          return;
+        }
+
+        ticker.remove(animateTiles);
+        for (const { tile } of wrapTiles) {
+          grid.removeChild(tile);
+          tile.destroy();
+        }
+        wrapTiles = [];
+
+        for (const { tile, column, row } of lineTiles) {
+          const destinationColumn =
+            drag.axis === 'row'
+              ? (column + normalizedShift) % columns
+              : column;
+          const destinationRow =
+            drag.axis === 'column'
+              ? (row + normalizedShift) % rows
+              : row;
+          tiles[destinationRow * columns + destinationColumn] = tile;
+          tile.position.set(
+            destinationColumn * cellStride,
+            destinationRow * cellStride
+          );
+        }
+
+        redrawBoard();
+
+        const matchedGoalIndex = goalBoards.findIndex((goal) =>
+          boardData.hasSameCoordinateColors(goal)
+        );
+        allGoalsSatisfied = checkGoalProgress(
+          matchedGoalIndex === -1 ? undefined : matchedGoalIndex
+        );
+        if (allGoalsSatisfied) {
+          selectedLabel.text = 'All goals have been satisfied!';
+          grid.eventMode = 'none';
+        } else {
+          grid.eventMode = 'static';
+          if (matchedGoalIndex !== -1) {
+            selectedLabel.text = `Goal ${matchedGoalIndex + 1} satisfied!`;
+          }
+        }
+      };
+
+      ticker.add(animateTiles);
       return;
     }
 
@@ -359,9 +427,14 @@ function createBoard(
       tile.cursor = 'pointer';
       drawTile(tile, color);
       tile.on('pointerdown', (event) => {
+        const tileIndex = tiles.indexOf(tile);
+        if (tileIndex === -1) {
+          throw new Error('Board tile is missing');
+        }
+
         dragStart = {
-          column,
-          row,
+          column: tileIndex % columns,
+          row: Math.floor(tileIndex / columns),
           x: event.global.x,
           y: event.global.y,
           axis: undefined,
