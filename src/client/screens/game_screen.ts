@@ -462,6 +462,7 @@ function createGoalBoardsRow(
 ): GoalBoardsRow {
   const goalRow = new Container();
   const labels: Text[] = [];
+  const backgrounds: Graphics[] = [];
   const rowTop = screenHeight - rowHeight;
   const slotWidth = screenWidth / goalBoards.length;
   const tileGap = 2;
@@ -469,6 +470,21 @@ function createGoalBoardsRow(
   const availableHeight = Math.max(1, rowHeight - labelHeight);
 
   goalBoards.forEach((goalBoard, index) => {
+    const background = new Graphics()
+      .roundRect(
+        0,
+        0,
+        Math.max(1, slotWidth - 8),
+        Math.max(1, rowHeight - 8),
+        8
+      )
+      .fill(0xdcfce7)
+      .stroke({ color: 0x22c55e, width: 2 });
+    background.position.set(index * slotWidth + 4, rowTop + 4);
+    background.visible = false;
+    backgrounds.push(background);
+    goalRow.addChild(background);
+
     const tileSize = Math.max(
       1,
       Math.min(
@@ -521,11 +537,13 @@ function createGoalBoardsRow(
     container: goalRow,
     markSatisfiedGoal: (goalIndex) => {
       const label = labels[goalIndex];
-      if (!label) {
+      const background = backgrounds[goalIndex];
+      if (!label || !background) {
         throw new RangeError('Goal label index is out of bounds');
       }
 
-      label.style.fill = 0x16a34a;
+      label.style.fill = 0x166534;
+      background.visible = true;
     },
   };
 }
