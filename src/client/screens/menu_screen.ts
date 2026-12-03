@@ -9,7 +9,7 @@ export function createMenuScreen(
   const screen = new Container();
 
   const title = new Text({
-    text: 'Twistie',
+    text: 'twistie',
     style: { fill: 0x1c1c1c, fontFamily: 'Rubik', fontSize: 32 },
   });
   title.anchor.set(0.5);

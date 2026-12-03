@@ -1,38 +1,55 @@
 <!doctype html>
 <html lang="en">
   <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, width=device-width, height=device-height, user-scalable=0"
+    />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" type="text/css" href="splash.css" />
-    <meta charset="UTF-8" />
-    <meta
-      name="viewport"
-      content="initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, width=device-width, height=device-height, user-scalable=0"
-    />
-    <title>devvit</title>
+    <link rel="stylesheet" href="splash.css" />
+    <title>Twistie</title>
   </head>
-  <body class="app">
-    <img class="snoo" src="/snoo.png" alt="Snoo" />
-    <div class="content">
-      <h1 class="title" id="title"></h1>
-      <p class="description">
-        Edit <span class="code">src/client/splash.ts</span> to get started.
-      </p>
-    </div>
-    <div>
-      <button class="start-button" id="start-button">Start</button>
-    </div>
-    <footer class="footer">
-      <div class="docs-link" tabindex="0" id="docs-link">Docs</div>
-      <span class="divider">|</span>
-      <div class="docs-link" tabindex="0" id="playtest-link">r/Devvit</div>
-      <span class="divider">|</span>
-      <div class="docs-link" tabindex="0" id="discord-link">Discord</div>
-    </footer>
-    <script type="module" src="splash.ts" defer></script>
+  <body>
+    <main class="splash" aria-label="Twistie daily puzzle">
+      <span class="decoration decoration-top-left" aria-hidden="true"></span>
+      <span class="decoration decoration-top-right" aria-hidden="true"></span>
+      <span class="decoration decoration-bottom-left" aria-hidden="true"></span>
+      <span class="decoration decoration-bottom-right" aria-hidden="true"></span>
+
+      <section class="brand">
+        <div class="tile-mark" aria-hidden="true">
+          <span></span>
+          <span></span>
+          <span></span>
+          <span></span>
+        </div>
+        <h1 class="wordmark">twistie</h1>
+        <p class="tagline">A new twist everyday</p>
+      </section>
+
+      <footer class="daily-footer">
+        <div class="color-dots" aria-hidden="true">
+          <span></span>
+          <span></span>
+          <span></span>
+          <span></span>
+        </div>
+        <p id="puzzle-date"></p>
+      </footer>
+
+      <button
+        class="start-button"
+        id="start-button"
+        type="button"
+        aria-label="Open today's puzzle"
+      ></button>
+    </main>
+    <script type="module" src="splash.ts"></script>
   </body>
 </html>

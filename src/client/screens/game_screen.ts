@@ -13,7 +13,7 @@ import type {
   SubmitLeaderboardScoreResponse,
 } from '../../shared/api';
 
-type GoalBoardsRow = {
+type TargetBoardsRow = {
   container: Container;
   markSatisfiedGoal: (goalIndex: number) => void;
   resetSatisfiedGoal: (goalIndex: number) => void;
@@ -74,12 +74,12 @@ export function createGameScreen(
   };
   setControlsEnabled(false);
 
-  const goalRowHeight = getGoalRowHeight(screenHeight);
-  const goalBoardsRow = createGoalBoardsRow(
-    level.goalBoards,
+  const targetRowHeight = getTargetRowHeight(screenHeight);
+  const targetBoardsRow = createTargetBoardsRow(
+    level.targetBoards,
     screenWidth,
     screenHeight,
-    goalRowHeight
+    targetRowHeight
   );
   const leaderboardPanel = createLeaderboardPanel(
     screenWidth,
@@ -95,7 +95,7 @@ export function createGameScreen(
   ): { isComplete: boolean; newlySatisfied: boolean } => {
     if (undo && goalIndex !== undefined) {
       satisfiedGoalIndices.delete(goalIndex);
-      goalBoardsRow.resetSatisfiedGoal(goalIndex);
+      targetBoardsRow.resetSatisfiedGoal(goalIndex);
       if (leaderboardSubmitted) {
         leaderboardSubmitted = false;
         leaderboardRequestId += 1;
@@ -104,7 +104,7 @@ export function createGameScreen(
       }
 
       return {
-        isComplete: satisfiedGoalIndices.size === level.goalBoards.length,
+        isComplete: satisfiedGoalIndices.size === level.targetBoards.length,
         newlySatisfied: false,
       };
     }
@@ -113,10 +113,10 @@ export function createGameScreen(
       goalIndex !== undefined && !satisfiedGoalIndices.has(goalIndex);
     if (goalIndex !== undefined && newlySatisfied) {
       satisfiedGoalIndices.add(goalIndex);
-      goalBoardsRow.markSatisfiedGoal(goalIndex);
+      targetBoardsRow.markSatisfiedGoal(goalIndex);
     }
 
-    const isComplete = satisfiedGoalIndices.size === level.goalBoards.length;
+    const isComplete = satisfiedGoalIndices.size === level.targetBoards.length;
     if (isComplete && !leaderboardSubmitted) {
       leaderboardSubmitted = true;
       leaderboardPanel.container.visible = true;
@@ -157,10 +157,10 @@ export function createGameScreen(
   };
   const board = createBoard(
     level.initialBoardData.copy(),
-    level.goalBoards,
+    level.targetBoards,
     screenWidth,
     screenHeight,
-    goalRowHeight,
+    targetRowHeight,
     checkGoalProgress,
     setControlsEnabled,
     (delta) => {
@@ -172,7 +172,7 @@ export function createGameScreen(
     swipeCount = 0;
     swipeCountLabel.text = 'Swipes: 0';
     satisfiedGoalIndices.clear();
-    goalBoardsRow.resetSatisfiedGoals();
+    targetBoardsRow.resetSatisfiedGoals();
     leaderboardSubmitted = false;
     leaderboardRequestId += 1;
     leaderboardPanel.container.visible = false;
@@ -186,7 +186,7 @@ export function createGameScreen(
     resetGameProgress();
   });
   screen.addChild(board.container);
-  screen.addChild(goalBoardsRow.container);
+  screen.addChild(targetBoardsRow.container);
   screen.addChild(leaderboardPanel.container);
 
   return screen;
@@ -242,10 +242,10 @@ function createLeaderboardPanel(
 
 function createBoard(
   boardData: BoardData,
-  goalBoards: readonly BoardData[],
+  targetBoards: readonly BoardData[],
   screenWidth: number,
   screenHeight: number,
-  goalRowHeight: number,
+  targetRowHeight: number,
   checkGoalProgress: (
     goalIndex: number | undefined,
     undo?: boolean
@@ -258,10 +258,10 @@ function createBoard(
   const initialBoardData = boardData.copy();
   const board = new Container();
   const grid = new Container();
-  const tileGap = 8;
+  const tileGap = 4;
   const availableWidth = Math.max(1, screenWidth - 48);
   const playAreaTop = 140;
-  const playAreaBottom = screenHeight - goalRowHeight - 16;
+  const playAreaBottom = screenHeight - targetRowHeight - 16;
   const playAreaHeight = Math.max(1, playAreaBottom - playAreaTop);
   const statusSpace = 44;
   const availableHeight = Math.max(1, playAreaHeight - statusSpace);
@@ -298,8 +298,7 @@ function createBoard(
     tile
       .clear()
       .roundRect(0, 0, tileSize, tileSize, 8)
-      .fill(color)
-      .stroke({ color: 0x9ca3af, width: 2 });
+      .fill(color);
   };
 
   let allGoalsSatisfied = false;
@@ -515,8 +514,8 @@ function createBoard(
 
         redrawBoard();
 
-        const matchedGoalIndex = goalBoards.findIndex((goal) =>
-          boardData.hasSameCoordinateColors(goal)
+        const matchedGoalIndex = targetBoards.findIndex((targetBoard) =>
+          boardData.hasSameCoordinateColors(targetBoard)
         );
         const progressState = checkGoalProgress(
           matchedGoalIndex === -1 ? undefined : matchedGoalIndex
@@ -667,66 +666,72 @@ function createActionButton(label: string): Text {
   return button;
 }
 
-function getGoalRowHeight(screenHeight: number): number {
-  return Math.min(150, Math.max(100, screenHeight * 0.24));
+function getTargetRowHeight(screenHeight: number): number {
+  return Math.min(126, Math.max(112, screenHeight * 0.24 + 12));
 }
 
-function createGoalBoardsRow(
-  goalBoards: readonly BoardData[],
+function createTargetBoardsRow(
+  targetBoards: readonly BoardData[],
   screenWidth: number,
   screenHeight: number,
   rowHeight: number
-): GoalBoardsRow {
-  const goalRow = new Container();
+): TargetBoardsRow {
+  const targetRow = new Container();
   const labels: Text[] = [];
   const backgrounds: Graphics[] = [];
   const rowTop = screenHeight - rowHeight;
-  const slotWidth = screenWidth / goalBoards.length;
+  const slotWidth = screenWidth / targetBoards.length;
   const tileGap = 2;
+  const maxGridSize = 60;
   const labelHeight = 28;
   const availableHeight = Math.max(1, rowHeight - labelHeight);
+  const backgroundWidth = Math.max(1, slotWidth - 8);
+  const backgroundHeight = Math.max(1, rowHeight - 24);
+  const drawBackground = (
+    background: Graphics,
+    color: number,
+    satisfied: boolean
+  ): void => {
+    background.clear().roundRect(0, 0, backgroundWidth, backgroundHeight, 8).fill(color);
+    if (satisfied) {
+      background.stroke({ color: 0x22c55e, width: 2 });
+    }
+  };
 
-  goalBoards.forEach((goalBoard, index) => {
-    const background = new Graphics()
-      .roundRect(
-        0,
-        0,
-        Math.max(1, slotWidth - 8),
-        Math.max(1, rowHeight - 8),
-        8
-      )
-      .fill(0xdcfce7)
-      .stroke({ color: 0x22c55e, width: 2 });
-    background.position.set(index * slotWidth + 4, rowTop + 4);
-    background.visible = false;
+  targetBoards.forEach((targetBoard, index) => {
+    const background = new Graphics();
+    drawBackground(background, 0xffffff, false);
+    background.position.set(index * slotWidth + 4, rowTop + 12);
     backgrounds.push(background);
-    goalRow.addChild(background);
+    targetRow.addChild(background);
 
     const tileSize = Math.max(
       1,
       Math.min(
         16,
-        (slotWidth - 24 - tileGap * (goalBoard.width - 1)) / goalBoard.width,
-        (availableHeight - tileGap * (goalBoard.height - 1)) /
-          goalBoard.height
+        (maxGridSize - tileGap * (targetBoard.width - 1)) /
+          targetBoard.width,
+        (maxGridSize - tileGap * (targetBoard.height - 1)) /
+          targetBoard.height,
+        (slotWidth - 24 - tileGap * (targetBoard.width - 1)) / targetBoard.width,
+        (availableHeight - tileGap * (targetBoard.height - 1)) /
+          targetBoard.height
       )
     );
     const gridWidth =
-      tileSize * goalBoard.width + tileGap * (goalBoard.width - 1);
+      tileSize * targetBoard.width + tileGap * (targetBoard.width - 1);
     const gridHeight =
-      tileSize * goalBoard.height + tileGap * (goalBoard.height - 1);
+      tileSize * targetBoard.height + tileGap * (targetBoard.height - 1);
     const grid = new Container();
-    grid.position.set(
-      index * slotWidth + (slotWidth - gridWidth) / 2,
-      rowTop + labelHeight + (availableHeight - gridHeight) / 2
-    );
+    const gridY = rowTop + labelHeight + (availableHeight - gridHeight) / 2;
+    grid.position.set(index * slotWidth + (slotWidth - gridWidth) / 2, gridY);
 
-    for (let row = 0; row < goalBoard.height; row += 1) {
-      for (let column = 0; column < goalBoard.width; column += 1) {
+    for (let row = 0; row < targetBoard.height; row += 1) {
+      for (let column = 0; column < targetBoard.width; column += 1) {
         const tile = new Graphics();
         tile
           .roundRect(0, 0, tileSize, tileSize, 2)
-          .fill(goalBoard.getColorAt(column, row));
+          .fill(targetBoard.getColorAt(column, row));
         tile.position.set(
           column * (tileSize + tileGap),
           row * (tileSize + tileGap)
@@ -736,22 +741,22 @@ function createGoalBoardsRow(
     }
 
     const label = new Text({
-      text: `Goal ${index + 1}`,
+      text: `Target ${index + 1}`,
       style: { fill: 0x1c1c1c, fontFamily: 'Rubik', fontSize: 14 },
     });
     label.anchor.set(0.5);
     label.position.set(
       index * slotWidth + slotWidth / 2,
-      rowTop + labelHeight / 2
+      gridY - labelHeight / 2 - 2
     );
 
     labels.push(label);
-    goalRow.addChild(grid);
-    goalRow.addChild(label);
+    targetRow.addChild(grid);
+    targetRow.addChild(label);
   });
 
   return {
-    container: goalRow,
+    container: targetRow,
     markSatisfiedGoal: (goalIndex) => {
       const label = labels[goalIndex];
       const background = backgrounds[goalIndex];
@@ -760,7 +765,7 @@ function createGoalBoardsRow(
       }
 
       label.style.fill = 0x166534;
-      background.visible = true;
+      drawBackground(background, 0xdcfce7, true);
     },
     resetSatisfiedGoal: (goalIndex) => {
       const label = labels[goalIndex];
@@ -769,14 +774,14 @@ function createGoalBoardsRow(
         throw new RangeError('Goal label index is out of bounds');
       }
       label.style.fill = 0x1c1c1c;
-      background.visible = false;
+      drawBackground(background, 0xffffff, false);
     },
     resetSatisfiedGoals: () => {
       for (const label of labels) {
         label.style.fill = 0x1c1c1c;
       }
       for (const background of backgrounds) {
-        background.visible = false;
+        drawBackground(background, 0xffffff, false);
       }
     },
   };

@@ -9,10 +9,15 @@ import { createMenuScreen } from '../screens/menu_screen';
 
 export class ScreenManager {
   private currentScreen: Container | undefined;
-  private readonly dailyLevelManager = new DailyLevelManager();
+  private readonly dailyLevelManager: DailyLevelManager;
   private readonly leaderboardManager = new LeaderboardManager();
 
-  constructor(private readonly app: Application) {}
+  constructor(
+    private readonly app: Application,
+    postPuzzleDate?: string
+  ) {
+    this.dailyLevelManager = new DailyLevelManager(postPuzzleDate);
+  }
 
   start(): void {
     this.showMenu();

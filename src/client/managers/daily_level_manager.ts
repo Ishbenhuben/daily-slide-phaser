@@ -1,17 +1,18 @@
 import { BoardData } from '../models/board_data';
 import { Level } from './game_manager';
 
-const STANDARD_GAME_COLORS: readonly number[] = [
-  0xef4444, 0x3b82f6, 0xfacc15,
-];
 const CHALLENGE_GAME_COLORS: readonly number[] = [
-  ...STANDARD_GAME_COLORS,
-  0x22c55e,
+  0xFFC21A, 0xE8364A, 0x2D63E0, 0x16B364,
 ];
 
 export class DailyLevelManager {
-  private currentDay = getCurrentUtcDay();
-  private levels = this.createLevels(this.currentDay);
+  private currentDay: string;
+  private levels: { standard: Level; challenge: Level };
+
+  constructor(private readonly postPuzzleDate?: string) {
+    this.currentDay = postPuzzleDate ?? getCurrentUtcDay();
+    this.levels = this.createLevels(this.currentDay);
+  }
 
   getStandardLevel(): Level {
     return this.getCurrentLevels().standard;
@@ -22,7 +23,7 @@ export class DailyLevelManager {
   }
 
   private getCurrentLevels(): { standard: Level; challenge: Level } {
-    const currentDay = getCurrentUtcDay();
+    const currentDay = this.postPuzzleDate ?? getCurrentUtcDay();
     if (currentDay !== this.currentDay) {
       this.currentDay = currentDay;
       this.levels = this.createLevels(currentDay);
@@ -32,12 +33,20 @@ export class DailyLevelManager {
   }
 
   private createLevels(day: string): { standard: Level; challenge: Level } {
+    const standardRandom = createSeededRandom(`${day}:standard`);
+    const excludedColorIndex = Math.floor(
+      standardRandom() * CHALLENGE_GAME_COLORS.length
+    );
+    const standardColors = CHALLENGE_GAME_COLORS.filter(
+      (_, index) => index !== excludedColorIndex
+    );
+
     return {
       standard: this.createRandomLevel(
         4,
         4,
-        STANDARD_GAME_COLORS,
-        createSeededRandom(`${day}:standard`)
+        standardColors,
+        standardRandom
       ),
       challenge: this.createRandomLevel(
         5,
