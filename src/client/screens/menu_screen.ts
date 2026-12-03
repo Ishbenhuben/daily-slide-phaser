@@ -9,8 +9,8 @@ export function createMenuScreen(
   const screen = new Container();
 
   const title = new Text({
-    text: 'Main Menu',
-    style: { fill: 0x1c1c1c, fontSize: 32 },
+    text: 'Twistie',
+    style: { fill: 0x1c1c1c, fontFamily: 'Rubik', fontSize: 32 },
   });
   title.anchor.set(0.5);
   title.position.set(screenWidth / 2, 100);
@@ -51,7 +51,7 @@ function createModeButton(
 
   const text = new Text({
     text: label,
-    style: { fill: 0xffffff, fontSize: 22 },
+    style: { fill: 0xffffff, fontFamily: 'Rubik', fontSize: 22 },
   });
   text.anchor.set(0.5);
   text.position.set(width / 2, height / 2);

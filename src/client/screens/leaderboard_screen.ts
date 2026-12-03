@@ -19,7 +19,7 @@ export function createLeaderboardScreen(
 
   const backButton = new Text({
     text: 'Menu',
-    style: { fill: 0x3366cc, fontSize: 24 },
+    style: { fill: 0x3366cc, fontFamily: 'Rubik', fontSize: 24 },
   });
   backButton.position.set(16, 12);
   backButton.eventMode = 'static';
@@ -29,7 +29,7 @@ export function createLeaderboardScreen(
 
   const title = new Text({
     text: 'Leaderboard',
-    style: { fill: 0x1c1c1c, fontSize: 30 },
+    style: { fill: 0x1c1c1c, fontFamily: 'Rubik', fontSize: 30 },
   });
   title.anchor.set(0.5, 0);
   title.position.set(screenWidth / 2, 54);
@@ -61,7 +61,7 @@ export function createLeaderboardScreen(
 
   const dayLabel = new Text({
     text: '',
-    style: { fill: 0x4b5563, fontSize: 16 },
+    style: { fill: 0x4b5563, fontFamily: 'Rubik', fontSize: 16 },
   });
   dayLabel.anchor.set(0.5, 0);
   dayLabel.position.set(screenWidth / 2, 178);
@@ -71,6 +71,7 @@ export function createLeaderboardScreen(
     text: 'Loading leaderboard...',
     style: {
       fill: 0x1c1c1c,
+      fontFamily: 'Rubik',
       fontSize: 18,
       align: 'center',
       lineHeight: 28,
@@ -84,7 +85,7 @@ export function createLeaderboardScreen(
 
   const retryButton = new Text({
     text: 'Retry',
-    style: { fill: 0x3366cc, fontSize: 20 },
+    style: { fill: 0x3366cc, fontFamily: 'Rubik', fontSize: 20 },
   });
   retryButton.anchor.set(0.5);
   retryButton.position.set(screenWidth / 2, Math.max(280, screenHeight - 64));
@@ -158,7 +159,7 @@ function createModeButton(
 
   const text = new Text({
     text: label,
-    style: { fill: 0xffffff, fontSize: 18 },
+    style: { fill: 0xffffff, fontFamily: 'Rubik', fontSize: 18 },
   });
   text.anchor.set(0.5);
   text.position.set(width / 2, height / 2);

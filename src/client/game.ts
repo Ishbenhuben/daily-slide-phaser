@@ -14,6 +14,11 @@ const app = new Application();
 
 async function initializeGame(): Promise<void> {
   try {
+    await document.fonts
+      .load('16px Rubik')
+      .catch((error: unknown) =>
+        console.error('Failed to load Rubik font:', error)
+      );
     await app.init({
       resizeTo: gameHost,
       backgroundColor: 0xffffff,

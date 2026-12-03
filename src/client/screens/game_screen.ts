@@ -39,7 +39,7 @@ export function createGameScreen(
   let swipeCount = 0;
   const swipeCountLabel = new Text({
     text: 'Swipes: 0',
-    style: { fill: 0x1c1c1c, fontSize: 18 },
+    style: { fill: 0x1c1c1c, fontFamily: 'Rubik', fontSize: 18 },
   });
   swipeCountLabel.anchor.set(0.5, 0);
   swipeCountLabel.position.set(screenWidth / 2, 80);
@@ -47,7 +47,7 @@ export function createGameScreen(
 
   const menu = new Text({
     text: 'Menu',
-    style: { fill: 0x3366cc, fontSize: 24 },
+    style: { fill: 0x3366cc, fontFamily: 'Rubik', fontSize: 24 },
   });
   menu.anchor.set(0);
   menu.position.set(16, 12);
@@ -215,7 +215,7 @@ function createLeaderboardPanel(
 
   const title = new Text({
     text: `${mode === 'standard' ? 'Standard' : 'Challenge'} Leaderboard`,
-    style: { fill: 0x1c1c1c, fontSize: 18 },
+    style: { fill: 0x1c1c1c, fontFamily: 'Rubik', fontSize: 18 },
   });
   title.anchor.set(0.5, 0);
   title.position.set(width / 2, 16);
@@ -225,6 +225,7 @@ function createLeaderboardPanel(
     text: 'Submitting score...',
     style: {
       fill: 0x1c1c1c,
+      fontFamily: 'Rubik',
       fontSize: 14,
       align: 'center',
       lineHeight: 20,
@@ -289,14 +290,6 @@ function createBoard(
   gridMask.position.set(gridX, gridY);
   board.addChild(gridMask);
   grid.mask = gridMask;
-
-  const selectedLabel = new Text({
-    text: 'Select a tile',
-    style: { fill: 0x1c1c1c, fontSize: 20 },
-  });
-  selectedLabel.anchor.set(0.5);
-  selectedLabel.position.set(screenWidth / 2, gridY + gridHeight + 24);
-  board.addChild(selectedLabel);
 
   const drawTile = (
     tile: Graphics,
@@ -411,12 +404,6 @@ function createBoard(
       );
     }
 
-    if (!allGoalsSatisfied) {
-      selectedLabel.text =
-        drag.axis === 'row'
-          ? `Moving row ${drag.row + 1}`
-          : `Moving column ${drag.column + 1}`;
-    }
   };
 
   const finishDrag = (event: FederatedPointerEvent): void => {
@@ -447,13 +434,9 @@ function createBoard(
         onMoveCountChanged(1);
         if (drag.axis === 'row') {
           boardData.shiftRow(drag.row, shift);
-          selectedLabel.text = `Shifted row ${drag.row + 1} ${shift > 0 ? 'right' : 'left'}`;
         } else {
           boardData.shiftColumn(drag.column, shift);
-          selectedLabel.text = `Shifted column ${drag.column + 1} ${shift > 0 ? 'down' : 'up'}`;
         }
-      } else {
-        selectedLabel.text = 'Select a tile';
       }
 
       const lineTiles: { tile: Graphics; column: number; row: number }[] = [];
@@ -549,15 +532,7 @@ function createBoard(
               : undefined,
           });
         }
-        if (allGoalsSatisfied) {
-          selectedLabel.text = 'All goals have been satisfied!';
-          grid.eventMode = 'none';
-        } else {
-          grid.eventMode = 'static';
-          if (matchedGoalIndex !== -1) {
-            selectedLabel.text = `Goal ${matchedGoalIndex + 1} satisfied!`;
-          }
-        }
+        grid.eventMode = allGoalsSatisfied ? 'none' : 'static';
         onControlsChanged(undoHistory.length > 0);
       };
 
@@ -591,9 +566,6 @@ function createBoard(
     const tile = tiles[drag.row * columns + drag.column];
     if (!tile) {
       throw new Error('Board tile is missing');
-    }
-    if (!allGoalsSatisfied) {
-      selectedLabel.text = `Selected: column ${drag.column + 1}, row ${drag.row + 1}`;
     }
     console.log(
       `Clicked tile at column ${drag.column + 1}, row ${drag.row + 1}`
@@ -654,16 +626,9 @@ function createBoard(
       checkGoalProgress(previousMove.newlySatisfiedGoalIndex, true);
     }
     onMoveCountChanged(-1);
-    const matchedGoalIndex = goalBoards.findIndex((goal) =>
-      boardData.hasSameCoordinateColors(goal)
-    );
     const isComplete = checkGoalProgress(undefined).isComplete;
     allGoalsSatisfied = isComplete;
     redrawBoard();
-    selectedLabel.text =
-      matchedGoalIndex === -1
-        ? 'Move undone'
-        : `Goal ${matchedGoalIndex + 1} satisfied!`;
     grid.eventMode = allGoalsSatisfied ? 'none' : 'static';
     onControlsChanged(undoHistory.length > 0);
     return true;
@@ -685,7 +650,6 @@ function createBoard(
       }
     }
     redrawBoard();
-    selectedLabel.text = 'Select a tile';
     grid.eventMode = 'static';
     onControlsChanged(false);
   };
@@ -696,7 +660,7 @@ function createBoard(
 function createActionButton(label: string): Text {
   const button = new Text({
     text: label,
-    style: { fill: 0x3366cc, fontSize: 18 },
+    style: { fill: 0x3366cc, fontFamily: 'Rubik', fontSize: 18 },
   });
   button.eventMode = 'static';
   button.cursor = 'pointer';
@@ -773,7 +737,7 @@ function createGoalBoardsRow(
 
     const label = new Text({
       text: `Goal ${index + 1}`,
-      style: { fill: 0x1c1c1c, fontSize: 14 },
+      style: { fill: 0x1c1c1c, fontFamily: 'Rubik', fontSize: 14 },
     });
     label.anchor.set(0.5);
     label.position.set(
