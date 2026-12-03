@@ -3,7 +3,8 @@ import { Container, Graphics, Rectangle, Text } from 'pixi.js';
 export function createMenuScreen(
   screenWidth: number,
   onStandardMode: () => void,
-  onChallengeMode: () => void
+  onChallengeMode: () => void,
+  onLeaderboard: () => void
 ): Container {
   const screen = new Container();
 
@@ -20,6 +21,9 @@ export function createMenuScreen(
   );
   screen.addChild(
     createModeButton(screenWidth, 270, 'Challenge Mode', 0x7c3aed, onChallengeMode)
+  );
+  screen.addChild(
+    createModeButton(screenWidth, 350, 'Leaderboard', 0x15803d, onLeaderboard)
   );
 
   return screen;

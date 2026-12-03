@@ -4,6 +4,7 @@ import { LeaderboardManager } from './leaderboard_manager';
 import type { LeaderboardMode } from '../../shared/api';
 import type { Level } from './game_manager';
 import { createGameScreen } from '../screens/game_screen';
+import { createLeaderboardScreen } from '../screens/leaderboard_screen';
 import { createMenuScreen } from '../screens/menu_screen';
 
 export class ScreenManager {
@@ -27,7 +28,19 @@ export class ScreenManager {
           this.showGame(
             this.dailyLevelManager.getChallengeLevel(),
             'challenge'
-          )
+          ),
+        () => this.showLeaderboard()
+      )
+    );
+  }
+
+  private showLeaderboard(): void {
+    this.showScreen(
+      createLeaderboardScreen(
+        this.app.screen.width,
+        this.app.screen.height,
+        () => this.showMenu(),
+        (mode) => this.leaderboardManager.getLeaderboard(mode)
       )
     );
   }
