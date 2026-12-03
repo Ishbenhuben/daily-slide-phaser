@@ -16,6 +16,14 @@ import type {
 type GoalBoardsRow = {
   container: Container;
   markSatisfiedGoal: (goalIndex: number) => void;
+  resetSatisfiedGoal: (goalIndex: number) => void;
+  resetSatisfiedGoals: () => void;
+};
+
+type BoardControls = {
+  container: Container;
+  undo: () => boolean;
+  restart: () => void;
 };
 
 export function createGameScreen(
@@ -28,34 +36,44 @@ export function createGameScreen(
 ): Container {
   const screen = new Container();
 
-  const title = new Text({
-    text: 'Game Screen',
-    style: { fill: 0x1c1c1c, fontSize: 32 },
-  });
-  title.anchor.set(0.5);
-  title.position.set(screenWidth / 2, 100);
-  screen.addChild(title);
-
   let swipeCount = 0;
   const swipeCountLabel = new Text({
     text: 'Swipes: 0',
     style: { fill: 0x1c1c1c, fontSize: 18 },
   });
-  swipeCountLabel.anchor.set(1, 0);
-  swipeCountLabel.position.set(screenWidth - 16, 16);
+  swipeCountLabel.anchor.set(0.5, 0);
+  swipeCountLabel.position.set(screenWidth / 2, 80);
   screen.addChild(swipeCountLabel);
 
   const menu = new Text({
     text: 'Menu',
     style: { fill: 0x3366cc, fontSize: 24 },
   });
-  menu.anchor.set(0.0);
-  menu.position.set(0, 0);
+  menu.anchor.set(0);
+  menu.position.set(16, 12);
   menu.eventMode = 'static';
   menu.cursor = 'pointer';
   menu.on('pointertap', onBackToMenu);
 
   screen.addChild(menu);
+  const controls = new Container();
+  const undoButton = createActionButton('Undo');
+  undoButton.anchor.set(0.5);
+  undoButton.position.set(screenWidth - 130, 24);
+  const restartButton = createActionButton('Restart');
+  restartButton.anchor.set(0.5);
+  restartButton.position.set(screenWidth - 48, 24);
+  controls.addChild(undoButton, restartButton);
+  screen.addChild(controls);
+
+  const setControlsEnabled = (canUndo: boolean, busy = false): void => {
+    undoButton.eventMode = canUndo && !busy ? 'static' : 'none';
+    undoButton.alpha = canUndo && !busy ? 1 : 0.45;
+    restartButton.eventMode = busy ? 'none' : 'static';
+    restartButton.alpha = busy ? 0.45 : 1;
+  };
+  setControlsEnabled(false);
+
   const goalRowHeight = getGoalRowHeight(screenHeight);
   const goalBoardsRow = createGoalBoardsRow(
     level.goalBoards,
@@ -70,8 +88,30 @@ export function createGameScreen(
   );
   const satisfiedGoalIndices = new Set<number>();
   let leaderboardSubmitted = false;
-  const checkGoalProgress = (goalIndex: number | undefined): boolean => {
-    if (goalIndex !== undefined) {
+  let leaderboardRequestId = 0;
+  const checkGoalProgress = (
+    goalIndex: number | undefined,
+    undo = false
+  ): { isComplete: boolean; newlySatisfied: boolean } => {
+    if (undo && goalIndex !== undefined) {
+      satisfiedGoalIndices.delete(goalIndex);
+      goalBoardsRow.resetSatisfiedGoal(goalIndex);
+      if (leaderboardSubmitted) {
+        leaderboardSubmitted = false;
+        leaderboardRequestId += 1;
+        leaderboardPanel.container.visible = false;
+        leaderboardPanel.entries.text = 'Submitting score...';
+      }
+
+      return {
+        isComplete: satisfiedGoalIndices.size === level.goalBoards.length,
+        newlySatisfied: false,
+      };
+    }
+
+    const newlySatisfied =
+      goalIndex !== undefined && !satisfiedGoalIndices.has(goalIndex);
+    if (goalIndex !== undefined && newlySatisfied) {
       satisfiedGoalIndices.add(goalIndex);
       goalBoardsRow.markSatisfiedGoal(goalIndex);
     }
@@ -80,9 +120,13 @@ export function createGameScreen(
     if (isComplete && !leaderboardSubmitted) {
       leaderboardSubmitted = true;
       leaderboardPanel.container.visible = true;
+      const requestId = ++leaderboardRequestId;
       void onGameComplete(swipeCount)
         .then((response) => {
-          if (leaderboardPanel.container.destroyed) {
+          if (
+            leaderboardPanel.container.destroyed ||
+            requestId !== leaderboardRequestId
+          ) {
             return;
           }
 
@@ -99,29 +143,49 @@ export function createGameScreen(
         })
         .catch((error: unknown) => {
           console.error('Failed to submit leaderboard score:', error);
-          if (!leaderboardPanel.container.destroyed) {
+          if (
+            !leaderboardPanel.container.destroyed &&
+            requestId === leaderboardRequestId
+          ) {
             leaderboardPanel.entries.text =
               'Unable to save or load the leaderboard. Please try again later.';
           }
         });
     }
 
-    return isComplete;
+    return { isComplete, newlySatisfied };
   };
-  screen.addChild(
-    createBoard(
-      level.initialBoardData.copy(),
-      level.goalBoards,
-      screenWidth,
-      screenHeight,
-      goalRowHeight,
-      checkGoalProgress,
-      () => {
-        swipeCount += 1;
-        swipeCountLabel.text = `Swipes: ${swipeCount}`;
-      }
-    )
+  const board = createBoard(
+    level.initialBoardData.copy(),
+    level.goalBoards,
+    screenWidth,
+    screenHeight,
+    goalRowHeight,
+    checkGoalProgress,
+    setControlsEnabled,
+    (delta) => {
+      swipeCount += delta;
+      swipeCountLabel.text = `Swipes: ${swipeCount}`;
+    }
   );
+  const resetGameProgress = (): void => {
+    swipeCount = 0;
+    swipeCountLabel.text = 'Swipes: 0';
+    satisfiedGoalIndices.clear();
+    goalBoardsRow.resetSatisfiedGoals();
+    leaderboardSubmitted = false;
+    leaderboardRequestId += 1;
+    leaderboardPanel.container.visible = false;
+    leaderboardPanel.entries.text = 'Submitting score...';
+  };
+  undoButton.on('pointertap', () => {
+    board.undo();
+  });
+  restartButton.on('pointertap', () => {
+    board.restart();
+    resetGameProgress();
+  });
+  screen.addChild(board.container);
   screen.addChild(goalBoardsRow.container);
   screen.addChild(leaderboardPanel.container);
 
@@ -181,11 +245,16 @@ function createBoard(
   screenWidth: number,
   screenHeight: number,
   goalRowHeight: number,
-  checkGoalProgress: (goalIndex: number | undefined) => boolean,
-  onSwipe: () => void
-): Container {
+  checkGoalProgress: (
+    goalIndex: number | undefined,
+    undo?: boolean
+  ) => { isComplete: boolean; newlySatisfied: boolean },
+  onControlsChanged: (canUndo: boolean, busy?: boolean) => void,
+  onMoveCountChanged: (delta: number) => void
+): BoardControls {
   const columns = boardData.width;
   const rows = boardData.height;
+  const initialBoardData = boardData.copy();
   const board = new Container();
   const grid = new Container();
   const tileGap = 8;
@@ -241,6 +310,7 @@ function createBoard(
   };
 
   let allGoalsSatisfied = false;
+  let animationCancel: (() => void) | undefined;
   let dragStart:
     | {
         column: number;
@@ -252,6 +322,12 @@ function createBoard(
     | undefined;
   const tiles: Graphics[] = [];
   let wrapTiles: { tile: Graphics; column: number; row: number }[] = [];
+  const undoHistory: {
+    axis: 'row' | 'column';
+    index: number;
+    shift: number;
+    newlySatisfiedGoalIndex: number | undefined;
+  }[] = [];
 
   const redrawBoard = (): void => {
     for (let row = 0; row < rows; row += 1) {
@@ -353,6 +429,7 @@ function createBoard(
     dragStart = undefined;
 
     if (drag.axis) {
+      const axis = drag.axis;
       const distance =
         drag.axis === 'row' ? event.global.x - drag.x : event.global.y - drag.y;
       const shift =
@@ -367,8 +444,7 @@ function createBoard(
         Math.round((offset - shift * cellStride) / period) * period;
 
       if (shift !== 0) {
-        onSwipe();
-
+        onMoveCountChanged(1);
         if (drag.axis === 'row') {
           boardData.shiftRow(drag.row, shift);
           selectedLabel.text = `Shifted row ${drag.row + 1} ${shift > 0 ? 'right' : 'left'}`;
@@ -404,6 +480,7 @@ function createBoard(
       ];
       const normalizedShift = ((shift % lineLength) + lineLength) % lineLength;
       grid.eventMode = 'none';
+      onControlsChanged(undoHistory.length > 0, true);
 
       const ticker = Ticker.shared;
       let elapsed = 0;
@@ -430,6 +507,7 @@ function createBoard(
         }
 
         ticker.remove(animateTiles);
+        animationCancel = undefined;
         for (const { tile } of wrapTiles) {
           grid.removeChild(tile);
           tile.destroy();
@@ -457,9 +535,20 @@ function createBoard(
         const matchedGoalIndex = goalBoards.findIndex((goal) =>
           boardData.hasSameCoordinateColors(goal)
         );
-        allGoalsSatisfied = checkGoalProgress(
+        const progressState = checkGoalProgress(
           matchedGoalIndex === -1 ? undefined : matchedGoalIndex
         );
+        allGoalsSatisfied = progressState.isComplete;
+        if (shift !== 0) {
+          undoHistory.push({
+            axis,
+            index: axis === 'row' ? drag.row : drag.column,
+            shift,
+            newlySatisfiedGoalIndex: progressState.newlySatisfied
+              ? matchedGoalIndex
+              : undefined,
+          });
+        }
         if (allGoalsSatisfied) {
           selectedLabel.text = 'All goals have been satisfied!';
           grid.eventMode = 'none';
@@ -469,9 +558,29 @@ function createBoard(
             selectedLabel.text = `Goal ${matchedGoalIndex + 1} satisfied!`;
           }
         }
+        onControlsChanged(undoHistory.length > 0);
       };
 
       ticker.add(animateTiles);
+      animationCancel = () => {
+        ticker.remove(animateTiles);
+        animationCancel = undefined;
+        for (const { tile } of wrapTiles) {
+          grid.removeChild(tile);
+          tile.destroy();
+        }
+        wrapTiles = [];
+        for (let row = 0; row < rows; row += 1) {
+          for (let column = 0; column < columns; column += 1) {
+            const tile = tiles[row * columns + column];
+            if (!tile) {
+              throw new Error('Board tile is missing');
+            }
+            tile.position.set(column * cellStride, row * cellStride);
+          }
+        }
+        redrawBoard();
+      };
       return;
     }
 
@@ -526,7 +635,72 @@ function createBoard(
     }
   }
 
-  return board;
+  const undo = (): boolean => {
+    if (animationCancel) {
+      return false;
+    }
+    const previousMove = undoHistory.pop();
+    if (!previousMove) {
+      return false;
+    }
+
+    if (previousMove.axis === 'row') {
+      boardData.shiftRow(previousMove.index, -previousMove.shift);
+    } else {
+      boardData.shiftColumn(previousMove.index, -previousMove.shift);
+    }
+
+    if (previousMove.newlySatisfiedGoalIndex !== undefined) {
+      checkGoalProgress(previousMove.newlySatisfiedGoalIndex, true);
+    }
+    onMoveCountChanged(-1);
+    const matchedGoalIndex = goalBoards.findIndex((goal) =>
+      boardData.hasSameCoordinateColors(goal)
+    );
+    const isComplete = checkGoalProgress(undefined).isComplete;
+    allGoalsSatisfied = isComplete;
+    redrawBoard();
+    selectedLabel.text =
+      matchedGoalIndex === -1
+        ? 'Move undone'
+        : `Goal ${matchedGoalIndex + 1} satisfied!`;
+    grid.eventMode = allGoalsSatisfied ? 'none' : 'static';
+    onControlsChanged(undoHistory.length > 0);
+    return true;
+  };
+
+  const restart = (): void => {
+    animationCancel?.();
+    boardData = initialBoardData.copy();
+    undoHistory.length = 0;
+    allGoalsSatisfied = false;
+    dragStart = undefined;
+    for (let row = 0; row < rows; row += 1) {
+      for (let column = 0; column < columns; column += 1) {
+        const tile = tiles[row * columns + column];
+        if (!tile) {
+          throw new Error('Board tile is missing');
+        }
+        tile.position.set(column * cellStride, row * cellStride);
+      }
+    }
+    redrawBoard();
+    selectedLabel.text = 'Select a tile';
+    grid.eventMode = 'static';
+    onControlsChanged(false);
+  };
+
+  return { container: board, undo, restart };
+}
+
+function createActionButton(label: string): Text {
+  const button = new Text({
+    text: label,
+    style: { fill: 0x3366cc, fontSize: 18 },
+  });
+  button.eventMode = 'static';
+  button.cursor = 'pointer';
+  return button;
 }
 
 function getGoalRowHeight(screenHeight: number): number {
@@ -623,6 +797,23 @@ function createGoalBoardsRow(
 
       label.style.fill = 0x166534;
       background.visible = true;
+    },
+    resetSatisfiedGoal: (goalIndex) => {
+      const label = labels[goalIndex];
+      const background = backgrounds[goalIndex];
+      if (!label || !background) {
+        throw new RangeError('Goal label index is out of bounds');
+      }
+      label.style.fill = 0x1c1c1c;
+      background.visible = false;
+    },
+    resetSatisfiedGoals: () => {
+      for (const label of labels) {
+        label.style.fill = 0x1c1c1c;
+      }
+      for (const background of backgrounds) {
+        background.visible = false;
+      }
     },
   };
 }
