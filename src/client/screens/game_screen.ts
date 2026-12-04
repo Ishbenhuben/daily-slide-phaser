@@ -66,11 +66,13 @@ export function createGameScreen(
   setControlsEnabled(false);
 
   const targetRowHeight = getTargetRowHeight(screenHeight);
+  const targetRowBottomMargin = 30;
   const targetBoardsRow = createTargetBoardsRow(
     level.targetBoards,
     screenWidth,
     screenHeight,
-    targetRowHeight
+    targetRowHeight,
+    targetRowBottomMargin
   );
   const leaderboardPanel = createLeaderboardPanel(
     screenWidth,
@@ -152,6 +154,7 @@ export function createGameScreen(
     screenWidth,
     screenHeight,
     targetRowHeight,
+    targetRowBottomMargin,
     checkGoalProgress,
     setControlsEnabled,
     (delta) => {
@@ -240,6 +243,7 @@ function createBoard(
   screenWidth: number,
   screenHeight: number,
   targetRowHeight: number,
+  targetRowBottomMargin: number,
   checkGoalProgress: (
     goalIndex: number | undefined,
     undo?: boolean
@@ -255,7 +259,8 @@ function createBoard(
   const tileGap = 4;
   const availableWidth = Math.max(1, screenWidth - 48);
   const playAreaTop = 140;
-  const playAreaBottom = screenHeight - targetRowHeight - 16;
+  const playAreaBottom =
+    screenHeight - targetRowHeight - targetRowBottomMargin - 16;
   const playAreaHeight = Math.max(1, playAreaBottom - playAreaTop);
   const statusSpace = 44;
   const availableHeight = Math.max(1, playAreaHeight - statusSpace);
@@ -647,26 +652,44 @@ function createActionButton(label: string): Text {
 }
 
 function getTargetRowHeight(screenHeight: number): number {
-  return Math.min(126, Math.max(112, screenHeight * 0.24 + 12));
+  return Math.min(148, Math.max(132, screenHeight * 0.24 + 32));
 }
 
 function createTargetBoardsRow(
   targetBoards: readonly BoardData[],
   screenWidth: number,
   screenHeight: number,
-  rowHeight: number
+  rowHeight: number,
+  bottomMargin: number
 ): TargetBoardsRow {
   const targetRow = new Container();
   const labels: Text[] = [];
   const backgrounds: Graphics[] = [];
-  const rowTop = screenHeight - rowHeight;
+  const rowTop = screenHeight - rowHeight - bottomMargin;
   const slotWidth = screenWidth / targetBoards.length;
   const tileGap = 2;
   const maxGridSize = 70;
-  const labelHeight = 28;
-  const availableHeight = Math.max(1, rowHeight - labelHeight);
+  const instructionHeight = 22;
+  const labelHeight = 24;
+  const availableHeight = Math.max(
+    1,
+    rowHeight - instructionHeight - labelHeight
+  );
   const backgroundWidth = Math.max(1, slotWidth - 8);
-  const backgroundHeight = Math.max(1, rowHeight - 24);
+  const backgroundHeight = Math.max(1, rowHeight - instructionHeight - 12);
+  const instruction = new Text({
+    text: 'match targets in any order',
+    style: {
+      fill: 0x4b5563,
+      fontFamily: 'Rubik',
+      fontSize: 13,
+      fontWeight: '500',
+    },
+    resolution: 16,
+  });
+  instruction.anchor.set(0.5);
+  instruction.position.set(screenWidth / 2, rowTop + instructionHeight / 2);
+  targetRow.addChild(instruction);
   const drawBackground = (
     background: Graphics,
     color: number,
@@ -684,7 +707,10 @@ function createTargetBoardsRow(
   targetBoards.forEach((targetBoard, index) => {
     const background = new Graphics();
     drawBackground(background, 0xffffff, false);
-    background.position.set(index * slotWidth + 4, rowTop + 12);
+    background.position.set(
+      index * slotWidth + 4,
+      rowTop + instructionHeight + 6
+    );
     backgrounds.push(background);
     targetRow.addChild(background);
 
@@ -705,7 +731,11 @@ function createTargetBoardsRow(
     const gridHeight =
       tileSize * targetBoard.height + tileGap * (targetBoard.height - 1);
     const grid = new Container();
-    const gridY = rowTop + labelHeight + (availableHeight - gridHeight) / 2;
+    const gridY =
+      rowTop +
+      instructionHeight +
+      labelHeight +
+      (availableHeight - gridHeight) / 2;
     grid.position.set(index * slotWidth + (slotWidth - gridWidth) / 2, gridY);
 
     for (let row = 0; row < targetBoard.height; row += 1) {
