@@ -6,10 +6,8 @@ import {
   Text,
   TextStyle,
 } from 'pixi.js';
-import type {
-  LeaderboardMode,
-  LeaderboardResponse,
-} from '../../shared/api';
+import type { LeaderboardMode, LeaderboardResponse } from '../../shared/api';
+import { createBackButton } from './back_button';
 
 type ModeButton = {
   container: Container;
@@ -24,15 +22,7 @@ export function createLeaderboardScreen(
 ): Container {
   const screen = new Container();
 
-  const backButton = new Text({
-    text: 'Menu',
-    style: { fill: 0x3366cc, fontFamily: 'Rubik', fontSize: 24 },
-  });
-  backButton.position.set(16, 12);
-  backButton.eventMode = 'static';
-  backButton.cursor = 'pointer';
-  backButton.on('pointertap', onBackToMenu);
-  screen.addChild(backButton);
+  screen.addChild(createBackButton(onBackToMenu));
 
   const title = new Text({
     text: 'Leaderboard',
@@ -46,8 +36,7 @@ export function createLeaderboardScreen(
   let requestId = 0;
   const modeButtonWidth = Math.min(140, Math.max(100, (screenWidth - 48) / 2));
   const modeButtonGap = 12;
-  const firstButtonX =
-    (screenWidth - modeButtonWidth * 2 - modeButtonGap) / 2;
+  const firstButtonX = (screenWidth - modeButtonWidth * 2 - modeButtonGap) / 2;
   const standardButton = createModeButton(
     firstButtonX,
     112,

@@ -1,5 +1,5 @@
 import { context, requestExpandedMode } from '@devvit/web/client';
-import { getPostPuzzleDate } from './post_puzzle_date';
+import { getPostPuzzleDate } from '../shared/post_puzzle_date';
 
 const startButton = document.querySelector<HTMLButtonElement>('#start-button');
 const puzzleDate = document.querySelector<HTMLElement>('#puzzle-date');

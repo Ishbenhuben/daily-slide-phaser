@@ -8,6 +8,7 @@ import type {
   LeaderboardResponse,
   SubmitLeaderboardScoreResponse,
 } from '../../shared/api';
+import { getPostPuzzleDate } from '../../shared/post_puzzle_date';
 
 type ErrorResponse = {
   status: 'error';
@@ -107,7 +108,8 @@ api.get('/leaderboard', async (c) => {
     );
   }
 
-  const day = getCurrentUtcDay();
+  const day =
+    getPostPuzzleDate(context.postData?.puzzleDate) ?? getCurrentUtcDay();
   try {
     const leaderboard = await readLeaderboard(mode, day);
     return c.json<LeaderboardResponse>(leaderboard);
@@ -165,7 +167,8 @@ api.post('/leaderboard', async (c) => {
     );
   }
 
-  const day = getCurrentUtcDay();
+  const day =
+    getPostPuzzleDate(context.postData?.puzzleDate) ?? getCurrentUtcDay();
   const key = getLeaderboardKey(day, mode);
   const usernamesKey = `${key}:usernames`;
 

@@ -27,6 +27,7 @@ export class ScreenManager {
     this.showScreen(
       createMenuScreen(
         this.app.screen.width,
+        this.app.screen.height,
         () =>
           this.showGame(this.dailyLevelManager.getStandardLevel(), 'standard'),
         () =>

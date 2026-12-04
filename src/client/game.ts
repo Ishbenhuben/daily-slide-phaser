@@ -2,7 +2,7 @@ import 'pixi.js/unsafe-eval';
 import { Application } from 'pixi.js';
 import { context } from '@devvit/web/client';
 
-import { getPostPuzzleDate } from './post_puzzle_date';
+import { getPostPuzzleDate } from '../shared/post_puzzle_date';
 import { ScreenManager } from './managers/screen_manager';
 
 const host = document.querySelector<HTMLElement>('#app');

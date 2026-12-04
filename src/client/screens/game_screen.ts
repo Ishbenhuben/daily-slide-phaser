@@ -12,6 +12,7 @@ import type {
   LeaderboardMode,
   SubmitLeaderboardScoreResponse,
 } from '../../shared/api';
+import { createBackButton } from './back_button';
 
 type TargetBoardsRow = {
   container: Container;
@@ -45,17 +46,7 @@ export function createGameScreen(
   swipeCountLabel.position.set(screenWidth / 2, 80);
   screen.addChild(swipeCountLabel);
 
-  const menu = new Text({
-    text: 'Menu',
-    style: { fill: 0x3366cc, fontFamily: 'Rubik', fontSize: 24 },
-  });
-  menu.anchor.set(0);
-  menu.position.set(16, 12);
-  menu.eventMode = 'static';
-  menu.cursor = 'pointer';
-  menu.on('pointertap', onBackToMenu);
-
-  screen.addChild(menu);
+  screen.addChild(createBackButton(onBackToMenu));
   const controls = new Container();
   const undoButton = createActionButton('Undo');
   undoButton.anchor.set(0.5);
@@ -203,7 +194,10 @@ function createLeaderboardPanel(
   const container = new Container();
   const width = Math.min(320, Math.max(1, screenWidth - 24));
   const height = Math.min(340, Math.max(1, screenHeight - 80));
-  container.position.set((screenWidth - width) / 2, (screenHeight - height) / 2);
+  container.position.set(
+    (screenWidth - width) / 2,
+    (screenHeight - height) / 2
+  );
   container.visible = false;
 
   const background = new Graphics()
@@ -280,8 +274,7 @@ function createBoard(
   grid.hitArea = new Rectangle(0, 0, gridWidth, gridHeight);
   const gridX = (screenWidth - gridWidth) / 2;
   const gridY =
-    playAreaTop +
-    Math.max(0, (playAreaHeight - gridHeight - statusSpace) / 2);
+    playAreaTop + Math.max(0, (playAreaHeight - gridHeight - statusSpace) / 2);
   grid.position.set(gridX, gridY);
   board.addChild(grid);
   const gridMask = new Graphics()
@@ -291,14 +284,8 @@ function createBoard(
   board.addChild(gridMask);
   grid.mask = gridMask;
 
-  const drawTile = (
-    tile: Graphics,
-    color: number
-  ): void => {
-    tile
-      .clear()
-      .roundRect(0, 0, tileSize, tileSize, 8)
-      .fill(color);
+  const drawTile = (tile: Graphics, color: number): void => {
+    tile.clear().roundRect(0, 0, tileSize, tileSize, 8).fill(color);
   };
 
   let allGoalsSatisfied = false;
@@ -349,8 +336,7 @@ function createBoard(
         return;
       }
 
-      drag.axis =
-        Math.abs(deltaX) >= Math.abs(deltaY) ? 'row' : 'column';
+      drag.axis = Math.abs(deltaX) >= Math.abs(deltaY) ? 'row' : 'column';
       redrawBoard();
 
       const start = 0;
@@ -367,8 +353,7 @@ function createBoard(
     }
 
     const distance = drag.axis === 'row' ? deltaX : deltaY;
-    const period =
-      (drag.axis === 'row' ? columns : rows) * cellStride;
+    const period = (drag.axis === 'row' ? columns : rows) * cellStride;
     const offset = distance % period;
     const wrapOffset = distance > 0 ? -period : period;
 
@@ -402,7 +387,6 @@ function createBoard(
         baseY + (drag.axis === 'column' ? offset + wrapOffset : 0)
       );
     }
-
   };
 
   const finishDrag = (event: FederatedPointerEvent): void => {
@@ -498,13 +482,9 @@ function createBoard(
 
         for (const { tile, column, row } of lineTiles) {
           const destinationColumn =
-            drag.axis === 'row'
-              ? (column + normalizedShift) % columns
-              : column;
+            drag.axis === 'row' ? (column + normalizedShift) % columns : column;
           const destinationRow =
-            drag.axis === 'column'
-              ? (row + normalizedShift) % rows
-              : row;
+            drag.axis === 'column' ? (row + normalizedShift) % rows : row;
           tiles[destinationRow * columns + destinationColumn] = tile;
           tile.position.set(
             destinationColumn * cellStride,
@@ -692,7 +672,10 @@ function createTargetBoardsRow(
     color: number,
     satisfied: boolean
   ): void => {
-    background.clear().roundRect(0, 0, backgroundWidth, backgroundHeight, 8).fill(color);
+    background
+      .clear()
+      .roundRect(0, 0, backgroundWidth, backgroundHeight, 8)
+      .fill(color);
     if (satisfied) {
       background.stroke({ color: 0x22c55e, width: 2 });
     }
@@ -709,11 +692,10 @@ function createTargetBoardsRow(
       1,
       Math.min(
         16,
-        (maxGridSize - tileGap * (targetBoard.width - 1)) /
+        (maxGridSize - tileGap * (targetBoard.width - 1)) / targetBoard.width,
+        (maxGridSize - tileGap * (targetBoard.height - 1)) / targetBoard.height,
+        (slotWidth - 24 - tileGap * (targetBoard.width - 1)) /
           targetBoard.width,
-        (maxGridSize - tileGap * (targetBoard.height - 1)) /
-          targetBoard.height,
-        (slotWidth - 24 - tileGap * (targetBoard.width - 1)) / targetBoard.width,
         (availableHeight - tileGap * (targetBoard.height - 1)) /
           targetBoard.height
       )
