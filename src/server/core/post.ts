@@ -2,6 +2,12 @@ import { context, redis, reddit } from '@devvit/web/server';
 
 const DAILY_POST_LOCK_MILLISECONDS = 5 * 60 * 1000;
 const DAILY_POST_KEY_MILLISECONDS = 400 * 24 * 60 * 60 * 1000;
+const POST_DATE_FORMATTER = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
 
 export const createPost = async (puzzleDate = getCurrentUtcDay()) => {
   const { subredditName } = context;
@@ -11,7 +17,9 @@ export const createPost = async (puzzleDate = getCurrentUtcDay()) => {
 
   return await reddit.submitCustomPost({
     subredditName,
-    title: `Twistie - ${puzzleDate}`,
+    title: `Twistie - ${POST_DATE_FORMATTER.format(
+      new Date(`${puzzleDate}T00:00:00.000Z`)
+    )}`,
     entry: 'default',
     postData: { puzzleDate },
   });

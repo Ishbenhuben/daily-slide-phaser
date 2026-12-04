@@ -2,6 +2,7 @@ import 'pixi.js/unsafe-eval';
 import { Application } from 'pixi.js';
 import { context } from '@devvit/web/client';
 
+import { getPostPuzzleDate } from './post_puzzle_date';
 import { ScreenManager } from './managers/screen_manager';
 
 const host = document.querySelector<HTMLElement>('#app');
@@ -27,7 +28,10 @@ async function initializeGame(): Promise<void> {
       preference: ['webgl', 'canvas'],
     });
 
-    const screenManager = new ScreenManager(app, getPostPuzzleDate());
+    const screenManager = new ScreenManager(
+      app,
+      getPostPuzzleDate(context.postData?.puzzleDate)
+    );
     screenManager.start();
     gameHost.replaceChildren(app.canvas);
   } catch (error) {
@@ -37,31 +41,4 @@ async function initializeGame(): Promise<void> {
     gameHost.textContent = `Unable to start the game: ${message}`;
   }
 }
-
-function getPostPuzzleDate(): string | undefined {
-  const puzzleDate = context.postData?.puzzleDate;
-  if (puzzleDate === undefined) {
-    return undefined;
-  }
-
-  if (
-    typeof puzzleDate !== 'string' ||
-    !/^\d{4}-\d{2}-\d{2}$/.test(puzzleDate)
-  ) {
-    console.error('The current post has an invalid puzzleDate:', puzzleDate);
-    return undefined;
-  }
-
-  const parsedDate = new Date(`${puzzleDate}T00:00:00.000Z`);
-  if (
-    !Number.isFinite(parsedDate.getTime()) ||
-    parsedDate.toISOString().slice(0, 10) !== puzzleDate
-  ) {
-    console.error('The current post has an invalid puzzleDate:', puzzleDate);
-    return undefined;
-  }
-
-  return puzzleDate;
-}
-
 void initializeGame();

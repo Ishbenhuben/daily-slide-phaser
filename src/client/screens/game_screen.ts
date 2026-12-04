@@ -682,7 +682,7 @@ function createTargetBoardsRow(
   const rowTop = screenHeight - rowHeight;
   const slotWidth = screenWidth / targetBoards.length;
   const tileGap = 2;
-  const maxGridSize = 60;
+  const maxGridSize = 70;
   const labelHeight = 28;
   const availableHeight = Math.max(1, rowHeight - labelHeight);
   const backgroundWidth = Math.max(1, slotWidth - 8);
@@ -742,7 +742,8 @@ function createTargetBoardsRow(
 
     const label = new Text({
       text: `Target ${index + 1}`,
-      style: { fill: 0x1c1c1c, fontFamily: 'Rubik', fontSize: 14 },
+      style: { fill: 0x1c1c1c, fontFamily: 'Rubik', fontSize: 16 },
+      resolution: 16,
     });
     label.anchor.set(0.5);
     label.position.set(
