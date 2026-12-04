@@ -81,7 +81,7 @@ export function createMenuScreen(
 
   const gridSize = Math.max(
     28,
-    Math.min(300, screenWidth - 48, screenHeight * 0.5)
+    Math.min(300, screenWidth - 48, screenHeight * 0.5, screenHeight - 344)
   );
   const tileGap = 8;
   const tileSize = (gridSize - tileGap * 3) / 4;
@@ -133,7 +133,7 @@ export function createMenuScreen(
   const buttonHeight = 56;
   const buttonsY = Math.min(
     (screenHeight + gridSize) / 2 + 32,
-    screenHeight - buttonHeight - 24
+    screenHeight - buttonHeight * 2 - 12 - 24
   );
   screen.addChild(
     createButton(
@@ -141,7 +141,7 @@ export function createMenuScreen(
       buttonsX,
       buttonsY,
       'Standard',
-      0x2D63E0,
+      0x2d63e0,
       onStandardMode
     )
   );
@@ -151,12 +151,66 @@ export function createMenuScreen(
       buttonsX + buttonWidth + buttonGap,
       buttonsY,
       'Challenge',
-      0xE8364A,
+      0xe8364a,
       onChallengeMode
+    )
+  );
+  const communityButtonWidth = Math.min(280, Math.max(1, screenWidth - 48));
+  screen.addChild(
+    createComingSoonButton(
+      communityButtonWidth,
+      (screenWidth - communityButtonWidth) / 2,
+      buttonsY + buttonHeight + 12
     )
   );
 
   return screen;
+}
+
+function createComingSoonButton(
+  width: number,
+  x: number,
+  y: number
+): Container {
+  const height = 56;
+  const button = new Container();
+  button.position.set(x, y);
+  button.eventMode = 'none';
+
+  button.addChild(
+    new Graphics()
+      .roundRect(0, 0, width, height, 12)
+      .fill(0xf3f4f6)
+      .stroke({ color: 0xd1d5db, width: 1 })
+  );
+
+  const title = new Text({
+    text: 'Community Puzzles',
+    style: {
+      fill: 0x6b7280,
+      fontFamily: 'Rubik',
+      fontSize: Math.max(12, Math.min(18, (width - 24) / 9.5)),
+      fontWeight: '600',
+    },
+  });
+  title.anchor.set(0.5);
+  title.position.set(width / 2, 20);
+  button.addChild(title);
+
+  const subtitle = new Text({
+    text: 'Coming soon',
+    style: {
+      fill: 0x9ca3af,
+      fontFamily: 'Rubik',
+      fontSize: 11,
+      fontWeight: '500',
+    },
+  });
+  subtitle.anchor.set(0.5);
+  subtitle.position.set(width / 2, 41);
+  button.addChild(subtitle);
+
+  return button;
 }
 
 function createButton(
