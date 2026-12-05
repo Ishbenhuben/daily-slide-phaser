@@ -8,6 +8,7 @@ import { getPuzzleNumber } from '../../shared/post_puzzle_date';
 import { createBackButton } from './back_button';
 import { createTextButton, setButtonDisabled } from './button';
 import { createElement, toCssColor } from './dom';
+import { createHowToPlayModal } from './how_to_play_modal';
 import {
   bump,
   lift,
@@ -255,6 +256,11 @@ export function createGameScreen(
       }
     });
   }
+
+  screen.classList.add('is-showing-help');
+  screen.append(
+    createHowToPlayModal(() => screen.classList.remove('is-showing-help'))
+  );
 
   return screen;
 }
