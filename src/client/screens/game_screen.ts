@@ -13,6 +13,7 @@ import type {
   SubmitLeaderboardScoreResponse,
 } from '../../shared/api';
 import { createBackButton } from './back_button';
+import { createLeaderboardComponent } from './leaderboard_component';
 
 type TargetBoardsRow = {
   container: Container;
@@ -93,7 +94,8 @@ export function createGameScreen(
         leaderboardSubmitted = false;
         leaderboardRequestId += 1;
         leaderboardPanel.container.visible = false;
-        leaderboardPanel.entries.text = 'Submitting score...';
+        leaderboardPanel.summary.text = '';
+        leaderboardPanel.leaderboard.setMessage('Submitting score...');
       }
 
       return {
@@ -113,6 +115,8 @@ export function createGameScreen(
     if (isComplete && !leaderboardSubmitted) {
       leaderboardSubmitted = true;
       leaderboardPanel.container.visible = true;
+      leaderboardPanel.summary.text = '';
+      leaderboardPanel.leaderboard.setMessage('Submitting score...');
       const requestId = ++leaderboardRequestId;
       void onGameComplete(swipeCount)
         .then((response) => {
@@ -123,16 +127,10 @@ export function createGameScreen(
             return;
           }
 
-          leaderboardPanel.entries.text = [
-            response.isPersonalBest
-              ? `New personal best: ${response.bestScore} moves`
-              : `Best score: ${response.bestScore} moves`,
-            '',
-            ...response.entries.map(
-              ({ rank, username, moves }) =>
-                `${rank}. ${username} - ${moves} moves`
-            ),
-          ].join('\n');
+          leaderboardPanel.summary.text = response.isPersonalBest
+            ? `New personal best: ${response.bestScore} moves`
+            : `Best score: ${response.bestScore} moves`;
+          leaderboardPanel.leaderboard.setEntries(response.entries);
         })
         .catch((error: unknown) => {
           console.error('Failed to submit leaderboard score:', error);
@@ -140,8 +138,9 @@ export function createGameScreen(
             !leaderboardPanel.container.destroyed &&
             requestId === leaderboardRequestId
           ) {
-            leaderboardPanel.entries.text =
-              'Unable to save or load the leaderboard. Please try again later.';
+            leaderboardPanel.leaderboard.setMessage(
+              'Unable to save or load the leaderboard. Please try again later.'
+            );
           }
         });
     }
@@ -170,7 +169,8 @@ export function createGameScreen(
     leaderboardSubmitted = false;
     leaderboardRequestId += 1;
     leaderboardPanel.container.visible = false;
-    leaderboardPanel.entries.text = 'Submitting score...';
+    leaderboardPanel.summary.text = '';
+    leaderboardPanel.leaderboard.setMessage('Submitting score...');
   };
   undoButton.on('pointertap', () => {
     board.undo();
@@ -192,7 +192,8 @@ function createLeaderboardPanel(
   mode: LeaderboardMode
 ): {
   container: Container;
-  entries: Text;
+  leaderboard: ReturnType<typeof createLeaderboardComponent>;
+  summary: Text;
 } {
   const container = new Container();
   const width = Math.min(320, Math.max(1, screenWidth - 24));
@@ -218,23 +219,30 @@ function createLeaderboardPanel(
   title.position.set(width / 2, 16);
   container.addChild(title);
 
-  const entries = new Text({
-    text: 'Submitting score...',
+  const summary = new Text({
+    text: '',
     style: {
       fill: 0x1c1c1c,
       fontFamily: 'Rubik',
-      fontSize: 14,
+      fontSize: 13,
       align: 'center',
-      lineHeight: 20,
       wordWrap: true,
       wordWrapWidth: width - 24,
     },
   });
-  entries.anchor.set(0.5, 0);
-  entries.position.set(width / 2, 52);
-  container.addChild(entries);
+  summary.anchor.set(0.5, 0);
+  summary.position.set(width / 2, 48);
+  container.addChild(summary);
 
-  return { container, entries };
+  const leaderboard = createLeaderboardComponent(width - 24, {
+    fontSize: 14,
+    rowHeight: 24,
+    messageFontSize: 14,
+  });
+  leaderboard.container.position.set(12, 72);
+  container.addChild(leaderboard.container);
+
+  return { container, leaderboard, summary };
 }
 
 function createBoard(

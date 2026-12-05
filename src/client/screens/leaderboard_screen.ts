@@ -1,13 +1,7 @@
-import {
-  CanvasTextMetrics,
-  Container,
-  Graphics,
-  Rectangle,
-  Text,
-  TextStyle,
-} from 'pixi.js';
+import { Container, Graphics, Rectangle, Text } from 'pixi.js';
 import type { LeaderboardMode, LeaderboardResponse } from '../../shared/api';
 import { createBackButton } from './back_button';
+import { createLeaderboardComponent } from './leaderboard_component';
 
 type ModeButton = {
   container: Container;
@@ -63,26 +57,9 @@ export function createLeaderboardScreen(
   dayLabel.position.set(screenWidth / 2, 178);
   screen.addChild(dayLabel);
 
-  const entriesWidth = Math.max(1, screenWidth - 48);
-  const entries = new Container();
-  entries.position.set(24, 218);
-  entries.visible = false;
-  screen.addChild(entries);
-
-  const status = new Text({
-    text: 'Loading leaderboard...',
-    style: {
-      fill: 0x1c1c1c,
-      fontFamily: 'Rubik',
-      fontSize: 18,
-      align: 'center',
-      wordWrap: true,
-      wordWrapWidth: entriesWidth,
-    },
-  });
-  status.anchor.set(0.5, 0);
-  status.position.set(screenWidth / 2, 218);
-  screen.addChild(status);
+  const leaderboard = createLeaderboardComponent(Math.max(1, screenWidth - 48));
+  leaderboard.container.position.set(24, 218);
+  screen.addChild(leaderboard.container);
 
   const retryButton = new Text({
     text: 'Retry',
@@ -108,9 +85,7 @@ export function createLeaderboardScreen(
   async function loadLeaderboard(mode: LeaderboardMode): Promise<void> {
     const currentRequestId = ++requestId;
     dayLabel.text = '';
-    status.text = 'Loading leaderboard...';
-    status.visible = true;
-    clearEntries();
+    leaderboard.setMessage('Loading leaderboard...');
     retryButton.visible = false;
 
     try {
@@ -120,88 +95,18 @@ export function createLeaderboardScreen(
       }
 
       dayLabel.text = `Scores for ${response.day}`;
-      if (response.entries.length === 0) {
-        status.text = 'No scores yet today.';
-        return;
-      }
-
-      status.visible = false;
-      entries.visible = true;
-      const nameColumnWidth = Math.max(1, entriesWidth - 88);
-      const nameStyle = new TextStyle({
-        fill: 0x1c1c1c,
-        fontFamily: 'Rubik',
-        fontSize: 18,
-      });
-      response.entries.forEach(({ rank, username, moves }, index) => {
-        const rowY = index * 32;
-        const name = new Text({
-          text: truncateWithEllipsis(
-            `${rank}. ${username}`,
-            nameColumnWidth,
-            nameStyle
-          ),
-          style: nameStyle,
-        });
-        name.position.set(0, rowY);
-
-        const score = new Text({
-          text: `${moves}`,
-          style: {
-            fill: 0x1c1c1c,
-            fontFamily: 'Rubik',
-            fontSize: 18,
-            align: 'right',
-          },
-        });
-        score.anchor.set(1, 0);
-        score.position.set(entriesWidth, rowY);
-        entries.addChild(name, score);
-      });
+      leaderboard.setEntries(response.entries);
     } catch (error: unknown) {
       console.error(`Failed to load the ${mode} leaderboard:`, error);
       if (!screen.destroyed && currentRequestId === requestId) {
-        status.text = 'Unable to load the leaderboard.';
-        status.visible = true;
+        leaderboard.setMessage('Unable to load the leaderboard.');
         retryButton.visible = true;
       }
     }
   }
 
-  function clearEntries(): void {
-    for (const entry of entries.removeChildren()) {
-      entry.destroy();
-    }
-    entries.visible = false;
-  }
-
   void loadLeaderboard(selectedMode);
   return screen;
-}
-
-function truncateWithEllipsis(
-  text: string,
-  maxWidth: number,
-  style: TextStyle
-): string {
-  if (CanvasTextMetrics.measureText(text, style).width <= maxWidth) {
-    return text;
-  }
-
-  const characters = Array.from(text);
-  let low = 0;
-  let high = characters.length;
-  while (low < high) {
-    const middle = Math.ceil((low + high) / 2);
-    const candidate = `${characters.slice(0, middle).join('')}…`;
-    if (CanvasTextMetrics.measureText(candidate, style).width <= maxWidth) {
-      low = middle;
-    } else {
-      high = middle - 1;
-    }
-  }
-
-  return `${characters.slice(0, low).join('')}…`;
 }
 
 function createModeButton(
