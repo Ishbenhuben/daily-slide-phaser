@@ -6,6 +6,7 @@ import type {
 } from '../../shared/api';
 import { createBackButton } from './back_button';
 import { createElement, toCssColor } from './dom';
+import { createHowToPlayModal } from './how_to_play_modal';
 import { createIconButton } from './icon';
 import { createLeaderboardComponent } from './leaderboard_component';
 
@@ -154,6 +155,11 @@ export function createGameScreen(
     board.container,
     targetBoardsRow.container,
     leaderboardPanel.container
+  );
+
+  screen.classList.add('is-showing-help');
+  screen.append(
+    createHowToPlayModal(() => screen.classList.remove('is-showing-help'))
   );
 
   return screen;
