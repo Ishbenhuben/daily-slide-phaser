@@ -10,7 +10,7 @@
 
 body {
   margin: 0;
-  min-height: 100vh;
+  min-height: 100dvh;
   display: grid;
   place-items: center;
   color: #1c1c1c;
@@ -33,11 +33,12 @@ button {
   color: inherit;
 }
 
-/* The game area: a 9:16 box. Sizes inside use container units (cqw/cqh). */
+/* The game area: full height, and no wider than 9:16 (so tall phones use
+   all their height). Sizes inside use container units (cqw/cqh). */
 #app {
   position: relative;
-  width: min(100vw, 56.25vh);
-  aspect-ratio: 9 / 16;
+  width: min(100vw, 56.25dvh);
+  height: 100dvh;
   overflow: hidden;
   container-type: size;
   touch-action: none;
@@ -49,6 +50,14 @@ button {
 .screen {
   position: absolute;
   inset: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0ms !important;
+  }
 }
 
 /* Shared buttons */
@@ -64,7 +73,7 @@ button {
   cursor: pointer;
 }
 
-.icon-button:disabled {
+.icon-button[aria-disabled="true"] {
   opacity: 0.45;
   cursor: default;
 }
@@ -306,38 +315,88 @@ button {
   cursor: pointer;
 }
 
-/* Game */
+/* Game: a column of header, stats, board (takes the spare height), targets
+   and actions. */
 
 .game-screen {
-  --target-row-height: clamp(132px, 24cqh + 32px, 148px);
-}
-
-.swipe-count {
-  position: absolute;
-  top: 80px;
-  left: 0;
-  right: 0;
-  text-align: center;
-  font-size: 18px;
-}
-
-.game-controls {
-  position: absolute;
-  top: 12px;
-  right: 16px;
   display: flex;
-  gap: 10px;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 24px 20px;
 }
 
-/* Space between the header and the targets; the board centres in it,
-   leaving 44px of status space underneath. */
+.game-header {
+  display: grid;
+  grid-template-columns: 36px 1fr 36px;
+  align-items: center;
+}
+
+.game-header .back-button {
+  position: static;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 10px;
+}
+
+.game-title {
+  text-align: center;
+  line-height: 1.25;
+}
+
+.game-title-name {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.game-title-date {
+  color: #6b7280;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.stat-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.stat-card {
+  padding: 10px 16px 8px;
+  border-radius: 14px;
+  background: #ffffff;
+}
+
+.stat-label {
+  color: #4b5563;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.stat-value {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.stat-value-par {
+  color: #2d63e0;
+}
+
+/* inline-block so the bump animation's scale applies. */
+.stat-number {
+  display: inline-block;
+}
+
+.stat-total {
+  color: #6b7280;
+  font-size: 20px;
+}
+
+/* The board centres in the spare height. */
 .play-area {
-  position: absolute;
-  top: 140px;
-  left: 0;
-  right: 0;
-  bottom: calc(var(--target-row-height) + 46px);
-  padding-bottom: 44px;
+  flex: 1;
+  min-height: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -347,8 +406,8 @@ button {
 .board-grid {
   --gap: 4px; /* Must match TILE_GAP in game_screen.ts. */
   --tile-size: min(
-    64px,
-    (100cqw - 48px - var(--gap) * (var(--columns) - 1)) / var(--columns),
+    96px,
+    (100cqw - var(--gap) * (var(--columns) - 1)) / var(--columns),
     (100cqh - var(--gap) * (var(--rows) - 1)) / var(--rows)
   );
   --stride: calc(var(--tile-size) + var(--gap));
@@ -361,13 +420,17 @@ button {
   overflow: hidden;
 }
 
+.board-grid.is-celebrating {
+  overflow: visible;
+}
+
 .board-tile {
   position: absolute;
   top: 0;
   left: 0;
   width: var(--tile-size);
   height: var(--tile-size);
-  border-radius: 8px;
+  border-radius: calc(var(--tile-size) * 0.2);
   cursor: pointer;
   transform: translate(
     calc(var(--col) * var(--stride) + var(--dx, 0px)),
@@ -376,64 +439,120 @@ button {
 }
 
 .target-row {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 30px;
-  height: var(--target-row-height);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .target-instruction {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 22px;
   color: #4b5563;
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
 }
 
 .target-slots {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  height: calc(100% - 34px);
-  margin-top: 6px;
+  gap: 12px;
+  height: clamp(112px, 17cqh, 126px);
 }
 
 .target-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  margin: 0 4px;
+  min-width: 0;
   border: 2px solid transparent;
-  border-radius: 8px;
-  background: #ffffff;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.55);
+  transition:
+    background-color 250ms ease-out,
+    border-color 250ms ease-out;
 }
 
 .target-card.is-satisfied {
   border-color: #22c55e;
-  background: #dcfce7;
+  background: #e8fbe6;
 }
 
-.target-label {
-  font-size: 16px;
+.target-check {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  display: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid #f7f1e6;
+  border-radius: 50%;
+  background: #22c55e;
 }
 
-.target-card.is-satisfied .target-label {
-  color: #166534;
+.target-card.is-satisfied .target-check {
+  display: grid;
+}
+
+.target-check svg {
+  display: block;
 }
 
 .target-grid {
   display: grid;
   grid-template-columns: repeat(var(--columns), var(--mini-tile));
   grid-auto-rows: var(--mini-tile);
-  gap: 2px;
+  gap: 3px; /* Must match tileGap in createTargetBoardsRow. */
+  margin-bottom: 8px;
+  opacity: 0.65;
+  transition: opacity 250ms ease-out;
+}
+
+.target-card.is-satisfied .target-grid {
+  opacity: 1;
 }
 
 .target-tile {
-  border-radius: 2px;
+  border-radius: 3px;
+}
+
+.target-label {
+  color: #4b5563;
+  font-size: 15px;
+  font-weight: 700;
+  transition: color 250ms ease-out;
+}
+
+.target-card.is-satisfied .target-label {
+  color: #1c1c1c;
+}
+
+.target-par {
+  color: #6b7280;
+  font-size: 12px;
+}
+
+.game-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.text-button {
+  height: 44px;
+  border: 1px solid #ddd6c8;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.35);
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.text-button[aria-disabled="true"] {
+  color: #9ca3af;
+  cursor: default;
 }
 
 /* Score panel shown over the board when all targets are matched. Taps pass

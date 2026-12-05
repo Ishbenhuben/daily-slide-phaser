@@ -53,6 +53,7 @@ export class ScreenManager {
       createGameScreen(
         level,
         mode,
+        this.dailyLevelManager.getDay(),
         () => this.showMenu(),
         (moves) => this.leaderboardManager.submitScore(mode, moves)
       )
