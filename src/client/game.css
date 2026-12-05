@@ -14,7 +14,7 @@ body {
   display: grid;
   place-items: center;
   color: #1c1c1c;
-  background-color: #ece5d6;
+  background-color: #F7F1E6;
   font-family: "Rubik", sans-serif;
 }
 
@@ -251,37 +251,46 @@ button {
   font-size: 16px;
 }
 
-.leaderboard-entries {
+.leaderboard-screen-list {
   position: absolute;
   top: 218px;
   left: 24px;
   right: 24px;
+}
+
+/* Shared leaderboard list (leaderboard screen and result panel). Sizes come
+   from --font-size, --row-height and --message-font-size. */
+.leaderboard-list-rows {
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 18px;
+  font-size: var(--font-size);
 }
 
-.leaderboard-entry {
+.leaderboard-list-row {
   display: flex;
-  justify-content: space-between;
-  height: 32px;
+  gap: 8px;
+  height: var(--row-height);
 }
 
-.entry-name {
-  max-width: calc(100% - 88px);
+.leaderboard-list-name {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  text-align: left;
 }
 
-.leaderboard-status {
-  position: absolute;
-  top: 218px;
-  left: 24px;
-  right: 24px;
+.leaderboard-list-score {
+  flex-shrink: 0;
+  text-align: right;
+}
+
+.leaderboard-list-message {
   text-align: center;
-  font-size: 18px;
+  font-size: var(--message-font-size);
+  overflow-wrap: anywhere;
 }
 
 .retry-button {
@@ -447,10 +456,9 @@ button {
   font-size: 18px;
 }
 
-.result-panel-entries {
-  margin-top: 14px;
-  font-size: 14px;
-  line-height: 20px;
-  white-space: pre-line;
+.result-panel-summary {
+  min-height: 16px;
+  margin: 10px 0 8px;
+  font-size: 13px;
   overflow-wrap: anywhere;
 }

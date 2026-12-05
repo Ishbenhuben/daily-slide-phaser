@@ -7,6 +7,7 @@ import type {
 import { createBackButton } from './back_button';
 import { createElement, toCssColor } from './dom';
 import { createIconButton } from './icon';
+import { createLeaderboardComponent } from './leaderboard_component';
 
 // Must match the `.board-grid` gap in game.css.
 const TILE_GAP = 4;
@@ -75,7 +76,8 @@ export function createGameScreen(
         leaderboardSubmitted = false;
         leaderboardRequestId += 1;
         leaderboardPanel.container.hidden = true;
-        leaderboardPanel.entries.textContent = 'Submitting score...';
+        leaderboardPanel.summary.textContent = '';
+        leaderboardPanel.leaderboard.setMessage('Submitting score...');
       }
 
       return {
@@ -95,6 +97,8 @@ export function createGameScreen(
     if (isComplete && !leaderboardSubmitted) {
       leaderboardSubmitted = true;
       leaderboardPanel.container.hidden = false;
+      leaderboardPanel.summary.textContent = '';
+      leaderboardPanel.leaderboard.setMessage('Submitting score...');
       const requestId = ++leaderboardRequestId;
       void onGameComplete(swipeCount)
         .then((response) => {
@@ -105,16 +109,10 @@ export function createGameScreen(
             return;
           }
 
-          leaderboardPanel.entries.textContent = [
-            response.isPersonalBest
-              ? `New personal best: ${response.bestScore} moves`
-              : `Best score: ${response.bestScore} moves`,
-            '',
-            ...response.entries.map(
-              ({ rank, username, moves }) =>
-                `${rank}. ${username} - ${moves} moves`
-            ),
-          ].join('\n');
+          leaderboardPanel.summary.textContent = response.isPersonalBest
+            ? `New personal best: ${response.bestScore} moves`
+            : `Best score: ${response.bestScore} moves`;
+          leaderboardPanel.leaderboard.setEntries(response.entries);
         })
         .catch((error: unknown) => {
           console.error('Failed to submit leaderboard score:', error);
@@ -122,8 +120,9 @@ export function createGameScreen(
             leaderboardPanel.container.isConnected &&
             requestId === leaderboardRequestId
           ) {
-            leaderboardPanel.entries.textContent =
-              'Unable to save or load the leaderboard. Please try again later.';
+            leaderboardPanel.leaderboard.setMessage(
+              'Unable to save or load the leaderboard. Please try again later.'
+            );
           }
         });
     }
@@ -148,7 +147,8 @@ export function createGameScreen(
     leaderboardSubmitted = false;
     leaderboardRequestId += 1;
     leaderboardPanel.container.hidden = true;
-    leaderboardPanel.entries.textContent = 'Submitting score...';
+    leaderboardPanel.summary.textContent = '';
+    leaderboardPanel.leaderboard.setMessage('Submitting score...');
   };
   screen.append(
     board.container,
@@ -161,24 +161,27 @@ export function createGameScreen(
 
 function createLeaderboardPanel(mode: LeaderboardMode): {
   container: HTMLElement;
-  entries: HTMLElement;
+  leaderboard: ReturnType<typeof createLeaderboardComponent>;
+  summary: HTMLElement;
 } {
   const container = createElement('div', 'result-panel');
   container.hidden = true;
-  const entries = createElement(
-    'p',
-    'result-panel-entries',
-    'Submitting score...'
-  );
+  const summary = createElement('p', 'result-panel-summary');
+  const leaderboard = createLeaderboardComponent({
+    fontSize: 14,
+    rowHeight: 24,
+    messageFontSize: 14,
+  });
   container.append(
     createElement(
       'h2',
       'result-panel-title',
       `${mode === 'standard' ? 'Standard' : 'Challenge'} Leaderboard`
     ),
-    entries
+    summary,
+    leaderboard.container
   );
-  return { container, entries };
+  return { container, leaderboard, summary };
 }
 
 function createBoard(

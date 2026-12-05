@@ -1,7 +1,8 @@
 import { createElement, toCssColor } from './dom';
 import { createIconButton } from './icon';
 
-const TILE_COLORS: readonly number[] = [0xffcd38, 0xff4d61, 0x3c79ff, 0x2ecf7d];
+const LOGO_COLORS: readonly number[] = [0xffcd38, 0xff4d61, 0x3c79ff, 0x2ecf7d];
+const GRID_COLORS: readonly number[] = [0xffc21a, 0xe8364a, 0x2d63e0, 0x16b364];
 
 export function createMenuScreen(
   onStandardMode: () => void,
@@ -15,7 +16,7 @@ export function createMenuScreen(
   const brand = createElement('div', 'brand');
   const logo = createElement('div', 'brand-logo');
   logo.setAttribute('aria-hidden', 'true');
-  for (const color of TILE_COLORS) {
+  for (const color of LOGO_COLORS) {
     logo.append(createTile(color));
   }
   brand.append(logo, createElement('h1', 'brand-title', 'twistie'));
@@ -39,7 +40,7 @@ export function createMenuScreen(
   placeholderGrid.setAttribute('aria-hidden', 'true');
   for (let row = 0; row < 4; row += 1) {
     for (let column = 0; column < 4; column += 1) {
-      const tileColor = TILE_COLORS[(row * 3 + column) % TILE_COLORS.length];
+      const tileColor = GRID_COLORS[(row * 3 + column) % GRID_COLORS.length];
       if (tileColor === undefined) {
         throw new Error('Placeholder grid tile color is missing');
       }

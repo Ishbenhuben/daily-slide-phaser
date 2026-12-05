@@ -1,6 +1,7 @@
 import type { LeaderboardMode, LeaderboardResponse } from '../../shared/api';
 import { createBackButton } from './back_button';
 import { createElement, toCssColor } from './dom';
+import { createLeaderboardComponent } from './leaderboard_component';
 
 type ModeButton = {
   button: HTMLButtonElement;
@@ -29,13 +30,8 @@ export function createLeaderboardScreen(
   modeTabs.append(standardButton.button, challengeButton.button);
 
   const dayLabel = createElement('p', 'day-label');
-  const entries = createElement('ol', 'leaderboard-entries');
-  entries.hidden = true;
-  const status = createElement(
-    'p',
-    'leaderboard-status',
-    'Loading leaderboard...'
-  );
+  const leaderboard = createLeaderboardComponent();
+  leaderboard.container.classList.add('leaderboard-screen-list');
 
   const retryButton = createElement('button', 'retry-button', 'Retry');
   retryButton.type = 'button';
@@ -45,7 +41,7 @@ export function createLeaderboardScreen(
     () => void loadLeaderboard(selectedMode)
   );
 
-  screen.append(modeTabs, dayLabel, entries, status, retryButton);
+  screen.append(modeTabs, dayLabel, leaderboard.container, retryButton);
   standardButton.setSelected(true);
 
   function selectMode(mode: LeaderboardMode): void {
@@ -58,9 +54,7 @@ export function createLeaderboardScreen(
   async function loadLeaderboard(mode: LeaderboardMode): Promise<void> {
     const currentRequestId = ++requestId;
     dayLabel.textContent = '';
-    status.textContent = 'Loading leaderboard...';
-    status.hidden = false;
-    clearEntries();
+    leaderboard.setMessage('Loading leaderboard...');
     retryButton.hidden = true;
 
     try {
@@ -70,34 +64,14 @@ export function createLeaderboardScreen(
       }
 
       dayLabel.textContent = `Scores for ${response.day}`;
-      if (response.entries.length === 0) {
-        status.textContent = 'No scores yet today.';
-        return;
-      }
-
-      status.hidden = true;
-      entries.hidden = false;
-      for (const { rank, username, moves } of response.entries) {
-        const entry = createElement('li', 'leaderboard-entry');
-        entry.append(
-          createElement('span', 'entry-name', `${rank}. ${username}`),
-          createElement('span', 'entry-score', `${moves}`)
-        );
-        entries.append(entry);
-      }
+      leaderboard.setEntries(response.entries);
     } catch (error: unknown) {
       console.error(`Failed to load the ${mode} leaderboard:`, error);
       if (screen.isConnected && currentRequestId === requestId) {
-        status.textContent = 'Unable to load the leaderboard.';
-        status.hidden = false;
+        leaderboard.setMessage('Unable to load the leaderboard.');
         retryButton.hidden = false;
       }
     }
-  }
-
-  function clearEntries(): void {
-    entries.replaceChildren();
-    entries.hidden = true;
   }
 
   void loadLeaderboard(selectedMode);
