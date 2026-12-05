@@ -23,7 +23,7 @@ export class DailyLevelManager {
   }
 
   /** The YYYY-MM-DD day the current levels belong to. */
-  getDay(): string {
+  getPuzzleDate(): string {
     this.getCurrentLevels();
     return this.currentDay;
   }

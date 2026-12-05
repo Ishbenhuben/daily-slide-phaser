@@ -1,5 +1,6 @@
 import { createElement, toCssColor } from './dom';
 import { createIconButton } from './icon';
+import { getPuzzleNumber } from '../../shared/post_puzzle_date';
 
 const LOGO_COLORS: readonly number[] = [0xffcd38, 0xff4d61, 0x3c79ff, 0x2ecf7d];
 const GRID_COLORS: readonly number[] = [0xffc21a, 0xe8364a, 0x2d63e0, 0x16b364];
@@ -8,7 +9,8 @@ export function createMenuScreen(
   onStandardMode: () => void,
   onChallengeMode: () => void,
   onLeaderboard: () => void,
-  onSettings: () => void
+  onSettings: () => void,
+  puzzleDate?: string
 ): HTMLElement {
   const screen = createElement('div', 'screen menu-screen');
 
@@ -30,10 +32,29 @@ export function createMenuScreen(
   header.append(brand, actions);
 
   const body = createElement('div', 'menu-body');
-  const gridTitle = createElement(
-    'h2',
-    'menu-grid-title',
-    "untwist today's puzzle"
+  const gridHeading = createElement('div', 'menu-grid-heading');
+
+  if (puzzleDate) {
+    const displayDate = new Intl.DateTimeFormat('en-US', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      timeZone: 'UTC',
+    }).format(new Date(`${puzzleDate}T00:00:00.000Z`)).toUpperCase();
+    gridHeading.append(
+      createElement(
+        'p',
+        'menu-puzzle-meta',
+        `PUZZLE #${getPuzzleNumber(puzzleDate)} · ${displayDate}`
+      )
+    );
+  }
+  gridHeading.append(
+    createElement(
+      'h2',
+      'menu-grid-title',
+      "Untwist today's cube"
+    )
   );
 
   const placeholderGrid = createElement('div', 'menu-grid');
@@ -51,12 +72,12 @@ export function createMenuScreen(
   const buttons = createElement('div', 'menu-buttons');
   const modeButtons = createElement('div', 'menu-mode-buttons');
   modeButtons.append(
-    createModeButton('Standard', 0x2d63e0, onStandardMode),
-    createModeButton('Challenge', 0xe8364a, onChallengeMode)
+    createModeButton('Challenge', 0xe8364a, onChallengeMode),
+    createModeButton('Standard', 0x2d63e0, onStandardMode)
   );
   buttons.append(modeButtons, createComingSoonButton());
 
-  body.append(gridTitle, placeholderGrid, buttons);
+  body.append(gridHeading, placeholderGrid, buttons);
   screen.append(body, header);
   return screen;
 }

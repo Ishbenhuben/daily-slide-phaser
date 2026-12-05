@@ -4,7 +4,7 @@ import type {
   LeaderboardMode,
   SubmitLeaderboardScoreResponse,
 } from '../../shared/api';
-import { formatPuzzleDay, getPuzzleNumber } from '../../shared/puzzle_number';
+import { getPuzzleNumber } from '../../shared/post_puzzle_date';
 import { createBackButton } from './back_button';
 import { createTextButton, setButtonDisabled } from './button';
 import { createElement, toCssColor } from './dom';
@@ -77,7 +77,8 @@ export function createGameScreen(
     createElement(
       'h1',
       'game-title-name',
-      puzzleNumber === undefined ? 'Puzzle' : `Puzzle # ${puzzleNumber}`
+      // Days before puzzle #1 (e.g. local test dates) show no number.
+      puzzleNumber >= 1 ? `Puzzle # ${puzzleNumber}` : 'Puzzle'
     ),
     createElement('p', 'game-title-date', formatPuzzleDay(day))
   );
@@ -256,6 +257,16 @@ export function createGameScreen(
   }
 
   return screen;
+}
+
+/** A YYYY-MM-DD day as e.g. "Dec 2, 2026". */
+function formatPuzzleDay(day: string): string {
+  return new Date(`${day}T00:00:00Z`).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
 }
 
 // QA/debug keys, only in dev builds or with VITE_DEBUG_KEYS=true:

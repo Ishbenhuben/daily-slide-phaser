@@ -34,7 +34,8 @@ export class ScreenManager {
           ),
         () => this.showLeaderboard(),
         // TODO: replace with a settings screen (theme, sound, haptics).
-        () => showToast('Settings coming soon')
+        () => showToast('Settings coming soon'),
+        this.dailyLevelManager.getPuzzleDate()
       )
     );
   }
@@ -53,7 +54,7 @@ export class ScreenManager {
       createGameScreen(
         level,
         mode,
-        this.dailyLevelManager.getDay(),
+        this.dailyLevelManager.getPuzzleDate(),
         () => this.showMenu(),
         (moves) => this.leaderboardManager.submitScore(mode, moves)
       )

@@ -22,3 +22,11 @@ export function getPostPuzzleDate(puzzleDate: unknown): string | undefined {
 
   return puzzleDate;
 }
+
+export function getPuzzleNumber(puzzleDate: string): number {
+  const epochTime = new Date('2026-12-03T00:00:00.000Z').getTime();
+  const puzzleTime = new Date(`${puzzleDate}T00:00:00.000Z`).getTime();
+  const millisecondsPerDay = 24 * 60 * 60 * 1000;
+
+  return Math.floor((puzzleTime - epochTime) / millisecondsPerDay) + 1;
+}

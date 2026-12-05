@@ -2,7 +2,7 @@ import { context, redis, reddit } from '@devvit/web/server';
 
 const DAILY_POST_LOCK_MILLISECONDS = 5 * 60 * 1000;
 const DAILY_POST_KEY_MILLISECONDS = 400 * 24 * 60 * 60 * 1000;
-const POST_DATE_FORMATTER = new Intl.DateTimeFormat('en-GB', {
+const POST_DATE_FORMATTER = new Intl.DateTimeFormat('en-US', {
   day: 'numeric',
   month: 'short',
   year: 'numeric',
