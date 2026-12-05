@@ -34,7 +34,8 @@ export class ScreenManager {
           ),
         () => this.showLeaderboard(),
         // TODO: replace with a settings screen (theme, sound, haptics).
-        () => showToast('Settings coming soon')
+        () => showToast('Settings coming soon'),
+        this.dailyLevelManager.getPuzzleDate()
       )
     );
   }

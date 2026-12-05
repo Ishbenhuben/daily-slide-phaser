@@ -17,7 +17,7 @@ startButton.addEventListener('click', (event) => {
 const postDate =
   getPostPuzzleDate(context.postData?.puzzleDate) ??
   new Date().toISOString().slice(0, 10);
-const displayDate = new Intl.DateTimeFormat('en-GB', {
+const displayDate = new Intl.DateTimeFormat('en-US', {
   day: 'numeric',
   month: 'short',
   year: 'numeric',

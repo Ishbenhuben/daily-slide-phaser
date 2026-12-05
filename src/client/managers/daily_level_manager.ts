@@ -22,6 +22,10 @@ export class DailyLevelManager {
     return this.getCurrentLevels().challenge;
   }
 
+  getPuzzleDate(): string {
+    return this.postPuzzleDate ?? getCurrentUtcDay();
+  }
+
   private getCurrentLevels(): { standard: Level; challenge: Level } {
     const currentDay = this.postPuzzleDate ?? getCurrentUtcDay();
     if (currentDay !== this.currentDay) {

@@ -83,6 +83,10 @@ button {
 
 /* Menu */
 
+.menu-screen button {
+  outline: none;
+}
+
 .menu-header {
   position: absolute;
   top: 24px;
@@ -123,6 +127,10 @@ button {
   gap: 10px;
 }
 
+.header-actions .icon-button {
+  border: 0;
+}
+
 /* Title above, grid centred on screen, buttons below. */
 .menu-body {
   position: absolute;
@@ -132,11 +140,26 @@ button {
   justify-items: center;
 }
 
+.menu-grid-heading {
+  align-self: center;
+  margin-top: 50px;
+  width: min(340px, 100cqw - 48px);
+  text-align: left;
+}
+
 .menu-grid-title {
-  align-self: end;
-  margin-bottom: 12px;
-  font-size: 18px;
-  font-weight: 600;
+  margin-top: 8px;
+  max-width: 280px;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.02;
+}
+
+.menu-puzzle-meta {
+  margin-top: 4px;
+  color: #686868;
+  font-size: 13px;
+  font-weight: 500;
 }
 
 .menu-grid {
