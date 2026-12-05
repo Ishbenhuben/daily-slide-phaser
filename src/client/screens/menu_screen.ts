@@ -102,7 +102,7 @@ export function createMenuScreen(
   const placeholderGrid = new Container();
   placeholderGrid.eventMode = 'none';
   placeholderGrid.position.set((screenWidth - gridSize) / 2, gridY);
-  const tileColors = [0xffcd38, 0xff4d61, 0x3c79ff, 0x2ecf7d];
+  const tileColors = [0xFFC21A, 0xE8364A, 0x2D63E0, 0x16B364];
 
   for (let row = 0; row < 4; row += 1) {
     for (let column = 0; column < 4; column += 1) {

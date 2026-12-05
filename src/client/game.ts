@@ -23,7 +23,7 @@ async function initializeGame(): Promise<void> {
       );
     await app.init({
       resizeTo: gameHost,
-      backgroundColor: 0xece5d6,
+      backgroundColor: 0xF7F1E6,
       antialias: true,
       preference: ['webgl', 'canvas'],
     });
